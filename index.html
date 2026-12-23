@@ -104,27 +104,29 @@
       <div class="field">
         <label for="regHandle">ใส่ YouTube Handle ที่ขึ้นต้นด้วย @</label>
         <div class="input-wrap">
-          <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-          <input type="text" id="regHandle" placeholder="@yourhandle">
+          <input type="text" id="regHandle" placeholder="@yourhandle" autocomplete="username">
         </div>
       </div>
-      <button type="button" class="action-btn btn-green" onclick="doRegister()">สร้างบัญชี &amp; รับรหัส 4 หลัก</button>
-
-      <div id="pinResult" class="pin-box">
-        <div class="pin-label">สมัครสำเร็จ! กรุณาจดรหัส 4 หลักนี้ไว้</div>
-        <div id="pinValue" class="pin-code">----</div>
-        <button type="button" class="action-btn btn-primary" onclick="useRegisteredAccount()">นำไปกรอกหน้าเข้าสู่เกม</button>
+      <div class="field">
+        <label for="regPin">ตั้งรหัส PIN 4 หลัก</label>
+        <div class="input-wrap">
+          <input type="password" id="regPin" maxlength="4" placeholder="••••" inputmode="numeric" autocomplete="new-password">
+        </div>
       </div>
+      <div class="field">
+        <label for="regPin2">ใส่ PIN อีกครั้ง</label>
+        <div class="input-wrap">
+          <input type="password" id="regPin2" maxlength="4" placeholder="••••" inputmode="numeric" autocomplete="new-password">
+        </div>
+      </div>
+      <button type="button" class="action-btn btn-green" onclick="doRegister()">สร้างบัญชี</button>
     </div>
 
     <div id="authMsg" class="msg"></div>
 
     <div class="auth-footer">
       <span class="status-dot"></span>
-      <span>เข้าเกมสู่เมืองทันที • กดเข้าออนไลน์ได้จากเมนูในเกม</span>
+      <span>เข้าเกมแล้วออนไลน์ทันที</span>
     </div>
   </div>
 
@@ -139,7 +141,7 @@
       inp.type = inp.type === "password" ? "text" : "password";
     }
   </script>
-  <script src="js/core/boot.js?v=49"></script>
+  <script src="js/core/boot.js?v=51"></script>
   <script src="js/core/mobile.js?v=4"></script>
 </body>
 </html>
