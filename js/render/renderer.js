@@ -485,21 +485,32 @@ window.GameRenderer = (function () {
 
   function drawAmbientMotes(ctx, mapData, isOnline, cam) {
     const t = performance.now() * 0.001,
-      mw = mapData.width || 2880,
-      mh = mapData.height || 1440;
+      mw = mapData.width || 2400,
+      mh = mapData.height || 2400,
+      theme = mapData.theme || "grass";
+    const isSnow = theme === "snow" || theme === "glacier";
+    const isVolcano = theme === "volcano";
     const vx0 = (cam ? cam.x : 0) - 40,
       vx1 = (cam ? cam.x + cam.w : mw) + 40,
       vy0 = (cam ? cam.y : 0) - 40,
       vy1 = (cam ? cam.y + cam.h : mh) + 40;
     ctx.save();
     ambientMotes.forEach((m) => {
-      const x = (m.x + t * m.speed * 0.6 + Math.sin(t + m.phase) * 18) % mw;
-      const y = (m.y - t * m.speed * 0.35 + Math.cos(t * 0.8 + m.phase) * 14 + mh * 4) % mh;
+      const x = (m.x + t * m.speed * (isSnow ? 0.9 : 0.6) + Math.sin(t + m.phase) * 18) % mw;
+      const y = isSnow
+        ? (m.y + t * m.speed * 1.45) % mh
+        : (m.y - t * m.speed * (isVolcano ? 1.1 : 0.35) + Math.cos(t * 0.8 + m.phase) * 14 + mh * 4) % mh;
       if (x < vx0 || x > vx1 || y < vy0 || y > vy1) return;
-      const a = 0.22 + 0.32 * (Math.sin(t * 2 + m.phase) * 0.5 + 0.5);
-      ctx.fillStyle = isOnline ? `rgba(187,247,208,${a})` : `rgba(254,240,138,${a * 0.85})`;
+      const a = 0.25 + 0.38 * (Math.sin(t * 2 + m.phase) * 0.5 + 0.5);
+      ctx.fillStyle = isSnow
+        ? (theme === "glacier" ? `rgba(186,230,253,${a})` : `rgba(255,255,255,${a + 0.15})`)
+        : isVolcano
+          ? `rgba(251,146,60,${a + 0.15})`
+          : isOnline
+            ? `rgba(187,247,208,${a})`
+            : `rgba(254,240,138,${a * 0.85})`;
       ctx.beginPath();
-      ctx.arc(x, y, m.r, 0, Math.PI * 2);
+      ctx.arc(x, y, isSnow ? m.r * 1.1 : m.r, 0, Math.PI * 2);
       ctx.fill();
     });
     ctx.restore();

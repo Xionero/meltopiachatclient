@@ -1,0 +1,38 @@
+{
+  "name": "Flame Spirit",
+  "palette": {
+    "o": "#2a0a0a",
+    "d": "#7f1d1d",
+    "r": "#dc2626",
+    "f": "#f97316",
+    "y": "#facc15",
+    "w": "#fef9c3",
+    "e": "#1a0505"
+  },
+  "rows": [
+    "...........oo...........",
+    "..........oyo...........",
+    "..........ofyoo.........",
+    ".........offyyo...oo....",
+    "........ofyyfyo..oyo....",
+    "....oo..ofyyffoo..oo....",
+    "...ofo.ofyyyfffo........",
+    "...oyfooffyyffffoo......",
+    "...ooyfoofyyyfffffo.....",
+    "....orfoofyyyfffffdo....",
+    "...orrfffyyyyyffffrro...",
+    "..orrrffyyyyyyyffrrrro..",
+    "..orrffyyyyyyyyffrrrro..",
+    "..orrffyyweyyewyyffrro..",
+    "..orrffyyeeyyeeyyffrro..",
+    "..odrrffyyyyyyyyffrrdo..",
+    "..odrrffyyyyyyyyffrrdo..",
+    "...odrrfffyyyyfffrrdo...",
+    "....odrrffffffffrrdo....",
+    ".....odrrrffffrrrdo.....",
+    ".......oddddddddo.......",
+    ".........oooooo.........",
+    "........................",
+    "........................"
+  ]
+}

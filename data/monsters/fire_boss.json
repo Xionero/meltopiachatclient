@@ -1,0 +1,39 @@
+{
+  "name": "Inferno Lord",
+  "palette": {
+    "o": "#1c0a0a",
+    "d": "#450a0a",
+    "s": "#3f2728",
+    "r": "#dc2626",
+    "f": "#f97316",
+    "y": "#facc15",
+    "w": "#fef9c3",
+    "e": "#0f0404"
+  },
+  "rows": [
+    ".oo..................oo.",
+    ".oyo................oyo.",
+    ".oyfo......oo......ofyo.",
+    "..offo..oofyyfoo..offo..",
+    "..ooffo.ofyyyyfo.offoo..",
+    "...osffoofryyrfooffso...",
+    "..odssffffrrrrffffssdo..",
+    ".odsssfssssssssssfsssdo.",
+    "ooossfssywsssswyssfsssso",
+    "ossrfssswysssswysssfrsso",
+    "osrrfssssssssssssssfrrso",
+    "odrrfssssryyyyrssssfrrdo",
+    ".oddfsssryfwwfyrsssfddo.",
+    "..ooossryffyyffyrsssoo..",
+    "....osssryfyyfyrssso....",
+    "....ossssrffffrsssso....",
+    "....odssssrrrrssssdo....",
+    "....odssrfryyrfrssdo....",
+    ".....oddssrrrrssddo.....",
+    ".....ooddssssssddoo.....",
+    "......ooddrrrrddoo......",
+    ".......ooodrrdooo.......",
+    "........oooffooo........",
+    "..........oooo.........."
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "King Slime",
+  "palette": {
+    "o": "#171230",
+    "d": "#1d4ed8",
+    "m": "#3b82f6",
+    "l": "#93c5fd",
+    "w": "#f8fafc",
+    "g": "#b45309",
+    "y": "#facc15",
+    "r": "#ef4444",
+    "e": "#090d18"
+  },
+  "rows": [
+    ".....o.....oo.....o.....",
+    "....oyo...owyo...oyo....",
+    "....oyyo..oyyo..oyyo....",
+    "....oygyooyrryooygyo....",
+    "....oggygggyygggyggo....",
+    "....ogryyyyyyyyyyrgo....",
+    "....oooooooooooooooo....",
+    "...odmmllllllllllmmmo...",
+    "..odmmllwwllmmllllmmmo..",
+    ".odmmllwwlmmmmmmmmmmmdo.",
+    ".ommmmmmmmmmmmmmmmmmmmo.",
+    ".ommmyeemmmmmmmmeeymmmo.",
+    ".ommmmeemmmmmmmmeemmmdo.",
+    ".ommmmeemmmmmmmmeemmmdo.",
+    ".ommmllllmmmmmmllllmmmo.",
+    ".ommmmmmmmdoodmmmmmmmmo.",
+    ".odmmmmmmmmmmmmmmmmmmdo.",
+    ".odmmmmmlmmmmmmlmmmmmdo.",
+    ".odmmmmlmmmmmmmmlmmmmdo.",
+    ".oddmmmmmmmmmmmmmmmmddo.",
+    "..odddmmmmmmmmmmmmdddo..",
+    "...ooddddddddddddddoo...",
+    ".....oooooooooooooo.....",
+    "........................"
+  ]
+}

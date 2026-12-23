@@ -1,11 +1,19 @@
-// pixel_map.js
+// pixel_map.js — Square Maps (2400x2400) + Rich Decorations + Snow & Glacier Biomes
 
 window.PixelMap = (function () {
   let activeTrees = [];
-  const mapNames = { town: "เมือง", online_field: "ทุ่งหญ้า", forest: "ป่า", volcano: "ภูเขาไฟ" };
+  const mapNames = {
+    boss_arena: "ลานบอส",
+    town: "เมือง",
+    online_field: "ทุ่งหญ้า",
+    forest: "ป่า",
+    volcano: "ภูเขาไฟ",
+    snowfield: "ทุ่งหิมะ",
+    glacier: "ยอดเขาน้ำแข็ง",
+  };
   let activeObstacles = null;
   let activeNpcs = [];
-  let animData = { id: "", ripples: [], lights: [], chimneys: [], fountain: null };
+  let animData = { id: "", theme: "", ripples: [], lights: [], chimneys: [], sparkles: [], fountain: null };
   const treeSpriteCache = new Map();
 
   function mulberry32(seed) {
@@ -104,31 +112,77 @@ window.PixelMap = (function () {
   function getTreeSprite(kind) {
     if (treeSpriteCache.has(kind)) return treeSpriteCache.get(kind);
     const W = 46,
-      H = 52,
+      H = 54,
       x = 23,
-      y = 46;
+      y = 48;
     const cv = document.createElement("canvas");
     cv.width = W;
     cv.height = H;
     const c = cv.getContext("2d");
-    if (kind === "pine") {
+
+    if (kind === "pine" || kind === "snow_pine") {
+      const snow = kind === "snow_pine";
       shadowEllipse(c, x + 1, y + 2, 16, 5, 0.22);
       rect(c, x - 4, y - 10, 8, 12, "#241610");
-      rect(c, x - 3, y - 9, 6, 10, "#6e4228");
-      rect(c, x - 3, y - 9, 2, 10, "#8f5938");
-      for (const T of [
-        { by: -6, hw: 18, h: 12, d: "#1d4f38", m: "#2e734e", hi: "#479966" },
-        { by: -16, hw: 14, h: 12, d: "#20593f", m: "#348257", hi: "#52ad73" },
-        { by: -26, hw: 10, h: 12, d: "#266647", m: "#3d9462", hi: "#62bf82" },
-        { by: -35, hw: 6, h: 9, d: "#2c734f", m: "#46a36b", hi: "#74d191" },
-      ]) {
+      rect(c, x - 3, y - 9, 6, 10, snow ? "#5c4338" : "#6e4228");
+      rect(c, x - 3, y - 9, 2, 10, snow ? "#785a4a" : "#8f5938");
+      const tiers = snow
+        ? [
+            { by: -6, hw: 18, h: 12, d: "#1e3f4d", m: "#2e6173", hi: "#e2f2fc" },
+            { by: -16, hw: 14, h: 12, d: "#224a59", m: "#367387", hi: "#eef8ff" },
+            { by: -26, hw: 10, h: 12, d: "#285869", m: "#40889e", hi: "#f8fdff" },
+            { by: -35, hw: 6, h: 9, d: "#2f6578", m: "#4c9bb3", hi: "#ffffff" },
+          ]
+        : [
+            { by: -6, hw: 18, h: 12, d: "#1d4f38", m: "#2e734e", hi: "#479966" },
+            { by: -16, hw: 14, h: 12, d: "#20593f", m: "#348257", hi: "#52ad73" },
+            { by: -26, hw: 10, h: 12, d: "#266647", m: "#3d9462", hi: "#62bf82" },
+            { by: -35, hw: 6, h: 9, d: "#2c734f", m: "#46a36b", hi: "#74d191" },
+          ];
+      for (const T of tiers) {
         for (let r = 0; r < T.h; r++) {
           const w = Math.max(1, Math.round(T.hw * (1 - r / (T.h + 1.5)))),
             py = y + T.by - r;
-          rect(c, x - w - 1, py, w * 2 + 2, 1, "#12261c");
+          rect(c, x - w - 1, py, w * 2 + 2, 1, snow ? "#152533" : "#12261c");
           rect(c, x - w, py, w * 2, 1, r < 3 ? T.d : r < 7 ? T.m : T.hi);
-          if (w > 2 && r >= 2 && r < T.h - 1) rect(c, x - w, py, Math.max(2, w - 2), 1, T.hi);
+          if (snow && r >= T.h - 4) rect(c, x - w, py, w * 2, 1, r === T.h - 1 ? "#ffffff" : "#d8eefc");
+          else if (!snow && w > 2 && r >= 2 && r < T.h - 1) rect(c, x - w, py, Math.max(2, w - 2), 1, T.hi);
         }
+      }
+    } else if (kind === "dead_tree") {
+      shadowEllipse(c, x + 1, y + 2, 14, 4.5, 0.28);
+      rect(c, x - 4, y - 24, 8, 25, "#1a1111");
+      rect(c, x - 3, y - 23, 6, 23, "#3b2c2a");
+      rect(c, x - 3, y - 23, 2, 23, "#59433e");
+      rect(c, x - 12, y - 28, 9, 4, "#1a1111");
+      rect(c, x - 11, y - 27, 8, 2, "#4a3734");
+      rect(c, x - 14, y - 36, 4, 10, "#1a1111");
+      rect(c, x - 13, y - 35, 2, 9, "#59433e");
+      rect(c, x + 3, y - 26, 10, 4, "#1a1111");
+      rect(c, x + 4, y - 25, 8, 2, "#4a3734");
+      rect(c, x + 10, y - 35, 4, 11, "#1a1111");
+      rect(c, x + 11, y - 34, 2, 9, "#59433e");
+      rect(c, x - 2, y - 38, 4, 16, "#1a1111");
+      rect(c, x - 1, y - 37, 2, 14, "#4a3734");
+      rect(c, x - 14, y - 37, 2, 2, "#f97316");
+      rect(c, x + 11, y - 36, 2, 2, "#facc15");
+    } else if (kind === "crystal_tree") {
+      shadowEllipse(c, x, y + 2, 15, 5, 0.25);
+      // ผลึกน้ำแข็งเรืองแสง 3 แท่ง
+      for (const [ox, h, w, d, m, hi] of [
+        [-10, 22, 8, "#312e81", "#4f46e5", "#a5f3fc"],
+        [10, 20, 8, "#0369a1", "#06b6d4", "#cffafe"],
+        [0, 38, 14, "#1e3a8a", "#22d3ee", "#e0f2fe"],
+      ]) {
+        for (let r = 0; r < h; r++) {
+          const hw = Math.max(1, Math.round((w / 2) * (r < h * 0.65 ? 1 : 1 - (r - h * 0.65) / (h * 0.4))));
+          const py = y - r;
+          rect(c, x + ox - hw - 1, py, hw * 2 + 2, 1, "#0f172a");
+          rect(c, x + ox - hw, py, hw * 2, 1, m);
+          rect(c, x + ox - hw, py, Math.max(1, hw - 1), 1, hi);
+          rect(c, x + ox + 1, py, Math.max(1, hw - 1), 1, d);
+        }
+        rect(c, x + ox - 2, y - Math.round(h * 0.72), 2, 3, "#ffffff");
       }
     } else {
       shadowEllipse(c, x + 1, y + 2, 18, 5, 0.22);
@@ -148,6 +202,7 @@ window.PixelMap = (function () {
       else if (kind === "autumn") drawPuffCluster(c, x, y, puffs, "#421d12", "#b54f28", "#e07b34", "#f5be58");
       else drawPuffCluster(c, x, y, puffs, "#19301e", "#326e3c", "#4d9e4f", "#78c963");
     }
+
     const entry = { canvas: cv, w: W, h: H, anchorX: x, anchorY: y };
     treeSpriteCache.set(kind, entry);
     return entry;
@@ -174,27 +229,181 @@ window.PixelMap = (function () {
     });
   }
 
+  // ===== ของตกแต่งพื้น & สิ่งปลูกสร้าง =====
   function drawBush(c, x, y, flowerCol = null) {
     shadowEllipse(c, x + 1, y + 3, 10, 4, 0.22);
-    drawPuffCluster(
-      c,
-      x,
-      y,
-      [
-        [-4.5, -2, 4.5],
-        [4.5, -2, 4.5],
-        [0, -5, 5.2],
-      ],
-      "#19301d",
-      "#2d6938",
-      "#489448",
-      "#70ba5b",
-    );
+    drawPuffCluster(c, x, y, [[-4.5, -2, 4.5], [4.5, -2, 4.5], [0, -5, 5.2]], "#19301d", "#2d6938", "#489448", "#70ba5b");
     if (flowerCol) {
       rect(c, x - 4, y - 4, 2, 2, flowerCol);
       rect(c, x + 2, y - 5, 2, 2, flowerCol);
       rect(c, x, y - 1, 2, 2, flowerCol);
     }
+  }
+
+  function drawBoulder(c, x, y, style = "stone") {
+    shadowEllipse(c, x + 1, y + 3, 12, 4.5, 0.26);
+    const pal =
+      style === "ice"
+        ? ["#0f2942", "#38bdf8", "#7dd3fc", "#e0f2fe"]
+        : style === "lava"
+          ? ["#1a1114", "#3b2c2e", "#574142", "#f97316"]
+          : style === "moss"
+            ? ["#1f2924", "#4b5563", "#6b7280", "#4ade80"]
+            : ["#262930", "#64748b", "#94a3b8", "#cbd5e1"];
+    ellipse(c, x, y - 4, 11, 8, pal[0]);
+    ellipse(c, x, y - 4, 9.5, 6.5, pal[1]);
+    ellipse(c, x - 2, y - 6, 7, 4.5, pal[2]);
+    rect(c, x - 5, y - 9, 4, 2, pal[3]);
+    if (style === "lava") rect(c, x + 2, y - 5, 3, 1, pal[3]);
+    if (activeObstacles) activeObstacles.circles.push({ x, y: y - 2, r: 9 });
+  }
+
+  function drawLog(c, x, y) {
+    shadowEllipse(c, x, y + 3, 16, 4, 0.25);
+    rect(c, x - 16, y - 5, 32, 9, "#261710");
+    rect(c, x - 15, y - 4, 30, 7, "#6e4228");
+    rect(c, x - 15, y - 4, 30, 2, "#8f5938");
+    ellipse(c, x + 14, y - 0.5, 3, 3.5, "#b07d4f");
+    rect(c, x - 10, y - 5, 6, 2, "#4ade80");
+    rect(c, x + 3, y - 5, 4, 2, "#22c55e");
+    if (activeObstacles) activeObstacles.segs.push({ x1: x - 14, y1: y, x2: x + 14, y2: y, r: 4 });
+  }
+
+  function drawMushroomCluster(c, x, y, glow = false) {
+    const cap = glow ? "#22d3ee" : "#dc2626",
+      hi = glow ? "#cffafe" : "#fef3c7";
+    for (const [ox, oy, w] of [[-4, 1, 6], [4, -1, 8]]) {
+      rect(c, x + ox - 1, y + oy, 3, 4, "#f5e7c8");
+      rect(c, x + ox - w / 2, y + oy - 3, w, 4, "#1e1612");
+      rect(c, x + ox - w / 2 + 1, y + oy - 2, w - 2, 2, cap);
+      rect(c, x + ox - 1, y + oy - 2, 1, 1, hi);
+    }
+    if (glow && animData.lights) animData.lights.push({ x: x * 3, y: y * 3, r: 54, color: "34, 211, 238" });
+  }
+
+  function drawSnowman(c, x, y) {
+    shadowEllipse(c, x, y + 3, 10, 4, 0.22);
+    disc(c, x, y - 4, 8, "#334155");
+    disc(c, x, y - 4, 7, "#f8fafc");
+    disc(c, x + 2, y - 3, 5, "#dbeafe");
+    disc(c, x, y - 13, 6, "#334155");
+    disc(c, x, y - 13, 5, "#ffffff");
+    rect(c, x - 5, y - 8, 10, 2, "#ef4444");
+    rect(c, x + 3, y - 7, 2, 5, "#ef4444");
+    rect(c, x - 2, y - 15, 1, 1, "#0f172a");
+    rect(c, x + 1, y - 15, 1, 1, "#0f172a");
+    rect(c, x, y - 13, 3, 1, "#f97316");
+    rect(c, x - 5, y - 19, 10, 2, "#1e293b");
+    rect(c, x - 3, y - 24, 6, 5, "#1e293b");
+    rect(c, x - 3, y - 20, 6, 1, "#dc2626");
+    if (activeObstacles) activeObstacles.circles.push({ x, y: y - 2, r: 7 });
+  }
+
+  function drawCampfire(c, x, y, lightsOut, chimneysOut) {
+    shadowEllipse(c, x, y + 2, 13, 5, 0.25);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      disc(c, x + Math.cos(a) * 8, y + Math.sin(a) * 4, 2.5, "#64748b");
+    }
+    rect(c, x - 6, y - 2, 12, 3, "#543018");
+    rect(c, x - 4, y - 4, 8, 2, "#784421");
+    disc(c, x, y - 5, 4.5, "#f97316");
+    disc(c, x, y - 6, 2.8, "#facc15");
+    rect(c, x - 1, y - 9, 2, 3, "#fef9c3");
+    if (lightsOut) lightsOut.push({ x: x * 3, y: (y - 4) * 3, r: 108, color: "251, 146, 60" });
+    if (chimneysOut) chimneysOut.push({ x: x * 3, y: (y - 8) * 3 });
+    if (activeObstacles) activeObstacles.circles.push({ x, y: y - 1, r: 8 });
+  }
+
+  function drawTent(c, x, y) {
+    shadowEllipse(c, x, y + 5, 22, 7, 0.24);
+    for (let r = 0; r < 26; r++) {
+      const hw = Math.max(2, Math.round(20 * (1 - r / 28)));
+      rect(c, x - hw - 1, y - r, hw * 2 + 2, 1, "#1e293b");
+      rect(c, x - hw, y - r, hw * 2, 1, r % 5 === 0 ? "#dc2626" : "#ea580c");
+      rect(c, x, y - r, hw, 1, r % 5 === 0 ? "#991b1b" : "#c2410c");
+    }
+    for (let r = 0; r < 14; r++) {
+      const hw = Math.max(1, Math.round(7 * (1 - r / 15)));
+      rect(c, x - hw, y - r, hw * 2, 1, "#1e1b18");
+    }
+    rect(c, x - 1, y - 28, 2, 3, "#fde047");
+    if (activeObstacles) activeObstacles.rects.push({ x1: x - 18, y1: y - 16, x2: x + 18, y2: y + 2 });
+  }
+
+  function drawCrystalCluster(c, x, y, lightsOut) {
+    shadowEllipse(c, x, y + 2, 12, 4.5, 0.26);
+    for (const [ox, h, w, col, hi] of [
+      [-6, 12, 6, "#818cf8", "#e0e7ff"],
+      [5, 10, 5, "#22d3ee", "#cffafe"],
+      [0, 18, 7, "#38bdf8", "#f0f9ff"],
+    ]) {
+      for (let r = 0; r < h; r++) {
+        const hw = Math.max(1, Math.round((w / 2) * (1 - r / (h + 2))));
+        rect(c, x + ox - hw - 1, y - r, hw * 2 + 2, 1, "#0f172a");
+        rect(c, x + ox - hw, y - r, hw * 2, 1, col);
+        rect(c, x + ox - hw, y - r, Math.max(1, hw - 1), 1, hi);
+      }
+    }
+    if (lightsOut) lightsOut.push({ x: x * 3, y: (y - 6) * 3, r: 74, color: "56, 189, 248" });
+    if (activeObstacles) activeObstacles.circles.push({ x, y: y - 2, r: 8 });
+  }
+
+  function drawArchPillar(c, x, y, style = "stone", lightsOut) {
+    shadowEllipse(c, x, y + 2, 10, 4, 0.26);
+    const pal = style === "ice" ? ["#0f172a", "#38bdf8", "#7dd3fc", "#e0f2fe"] : ["#292524", "#78716c", "#a8a29e", "#fde047"];
+    rect(c, x - 8, y - 34, 16, 36, pal[0]);
+    rect(c, x - 7, y - 33, 14, 34, pal[1]);
+    rect(c, x - 7, y - 33, 6, 34, pal[2]);
+    rect(c, x - 10, y - 38, 20, 6, pal[0]);
+    rect(c, x - 9, y - 37, 18, 4, pal[2]);
+    rect(c, x - 3, y - 26, 6, 6, pal[3]);
+    if (lightsOut) lightsOut.push({ x: x * 3, y: (y - 23) * 3, r: 78, color: style === "ice" ? "56, 189, 248" : "253, 224, 71" });
+    if (activeObstacles) activeObstacles.rects.push({ x1: x - 7, y1: y - 10, x2: x + 7, y2: y + 2 });
+  }
+
+  function drawBench(c, x, y) {
+    shadowEllipse(c, x, y + 4, 16, 4, 0.22);
+    rect(c, x - 15, y - 8, 30, 5, "#2b1910");
+    rect(c, x - 14, y - 7, 28, 3, "#a87040");
+    rect(c, x - 15, y - 3, 30, 5, "#2b1910");
+    rect(c, x - 14, y - 2, 28, 3, "#8f5938");
+    rect(c, x - 12, y + 2, 3, 3, "#292524");
+    rect(c, x + 9, y + 2, 3, 3, "#292524");
+    if (activeObstacles) activeObstacles.rects.push({ x1: x - 14, y1: y - 4, x2: x + 14, y2: y + 3 });
+  }
+
+  function drawWell(c, x, y) {
+    shadowEllipse(c, x, y + 5, 16, 7, 0.25);
+    ellipse(c, x, y, 14, 8, "#292524");
+    ellipse(c, x, y - 1, 12, 6, "#94a3b8");
+    ellipse(c, x, y - 1, 9, 4, "#0284c7");
+    rect(c, x - 12, y - 22, 3, 20, "#543018");
+    rect(c, x + 9, y - 22, 3, 20, "#543018");
+    for (let r = 0; r < 10; r++) {
+      const hw = Math.round(16 - r * 1.1);
+      rect(c, x - hw, y - 22 - r, hw * 2, 1, r % 2 === 0 ? "#8a2c24" : "#bf4b3b");
+    }
+    if (activeObstacles) activeObstacles.ellipses.push({ x, y: y - 1, rx: 14, ry: 8 });
+  }
+
+  function drawCrates(c, x, y) {
+    shadowEllipse(c, x + 2, y + 2, 12, 4, 0.22);
+    rect(c, x - 8, y - 10, 12, 12, "#2b1910");
+    rect(c, x - 7, y - 9, 10, 10, "#b07645");
+    rect(c, x - 6, y - 5, 8, 1, "#6b3e1f");
+    rect(c, x + 2, y - 7, 10, 10, "#2b1910");
+    rect(c, x + 3, y - 6, 8, 8, "#945f34");
+    if (activeObstacles) activeObstacles.rects.push({ x1: x - 8, y1: y - 8, x2: x + 12, y2: y + 2 });
+  }
+
+  function drawSignpost(c, x, y) {
+    shadowEllipse(c, x, y + 1, 5, 2, 0.24);
+    rect(c, x - 1, y - 16, 3, 17, "#2b1910");
+    rect(c, x, y - 15, 1, 15, "#8f5938");
+    rect(c, x - 7, y - 15, 15, 7, "#2b1910");
+    rect(c, x - 6, y - 14, 13, 5, "#d6b88d");
+    rect(c, x - 4, y - 12, 8, 1, "#543018");
   }
 
   function drawCottage(c, x, y, roofType = "red", lightsOut, chimneysOut) {
@@ -295,14 +504,15 @@ window.PixelMap = (function () {
     if (activeObstacles) activeObstacles.rects.push({ x1: x + 1, y1: y + 14, x2: x + W - 1, y2: y + 36 });
   }
 
-  function drawLantern(c, x, y, lightsOut) {
+  function drawLantern(c, x, y, lightsOut, col = "253, 224, 71") {
+    const bulb = col === "56, 189, 248" ? "#7dd3fc" : "#fde047";
     shadowEllipse(c, x, y + 1, 5, 2, 0.26);
     rect(c, x - 1, y - 20, 3, 21, "#1e2430");
     rect(c, x, y - 19, 1, 19, "#475569");
     rect(c, x - 3, y - 22, 7, 3, "#1e2430");
-    rect(c, x - 2, y - 19, 5, 4, "#fde047");
+    rect(c, x - 2, y - 19, 5, 4, bulb);
     rect(c, x - 1, y - 18, 3, 2, "#fffbeb");
-    if (lightsOut) lightsOut.push({ x: x * 3, y: (y - 17) * 3, r: 78, color: "253, 224, 71" });
+    if (lightsOut) lightsOut.push({ x: x * 3, y: (y - 17) * 3, r: 78, color: col });
     if (activeObstacles) activeObstacles.circles.push({ x, y: y - 1, r: 3.0 });
   }
 
@@ -370,74 +580,68 @@ window.PixelMap = (function () {
       rect(c, fx, fy, 1, 1, "#fffbeb");
     }
   }
-  function drawGrassTuft(c, x, y) {
-    rect(c, x, y, 1, 2, "#3f7d3a");
-    rect(c, x + 2, y - 1, 1, 3, "#498f42");
-    rect(c, x + 4, y, 1, 2, "#3f7d3a");
+  function drawGrassTuft(c, x, y, col1 = "#3f7d3a", col2 = "#498f42") {
+    rect(c, x, y, 1, 2, col1);
+    rect(c, x + 2, y - 1, 1, 3, col2);
+    rect(c, x + 4, y, 1, 2, col1);
   }
-  function drawSmallPebble(c, x, y) {
-    rect(c, x, y, 4, 2, "#7c858e");
-    rect(c, x + 1, y, 2, 1, "#aeb6bd");
+  function drawSmallPebble(c, x, y, dark = "#7c858e", light = "#aeb6bd") {
+    rect(c, x, y, 4, 2, dark);
+    rect(c, x + 1, y, 2, 1, light);
   }
 
+  // ===== ตัวช่วยตรวจพื้นที่ห้ามวางของ (กันบังจุดเกิด/จุดวาป) =====
+  function isClearOfWarpsAndSpawn(gx, gy, mapData, pad = 54) {
+    if (mapData) {
+      if (Math.hypot(gx - (mapData.spawn_x + 42) / 3, gy - (mapData.spawn_y + 76) / 3) < pad) return false;
+      for (const w of mapData.warps || []) {
+        if (Math.hypot(gx - w.x / 3, gy - w.y / 3) < pad) return false;
+      }
+    }
+    return true;
+  }
+
+  // ===== แมพเมือง (จัตุรัส 2400x2400 -> 800x800 grid) =====
   function buildTown(c, imgData, GW, GH) {
     const d = imgData.data,
       rng = mulberry32(2028);
-    animData = { id: "town", ripples: [], lights: [], chimneys: [], fountain: { x: 427 * 3, y: 232 * 3 } };
+    // เลื่อนหมู่บ้านเดิมลงมากลางแมพ (ox=-27, oy=160 -> จัตุรัสน้ำพุอยู่ 400, 392)
+    const ox = -27,
+      oy = 160;
+    const cx = 400,
+      cy = 400;
+    animData = { id: "town", theme: "town", ripples: [], lights: [], chimneys: [], sparkles: [], fountain: { x: cx * 3, y: 392 * 3 } };
 
     const paths = [
-      [
-        [0, 240],
-        [300, 240],
-        [560, 240],
-        [GW, 240],
-      ],
-      [
-        [427, 0],
-        [427, 195],
-      ],
-      [
-        [427, 285],
-        [427, GH],
-      ],
-      [
-        [100, 86],
-        [100, 240],
-      ],
-      [
-        [223, 178],
-        [223, 240],
-      ],
-      [
-        [597, 178],
-        [597, 240],
-      ],
-      [
-        [219, 356],
-        [219, 240],
-      ],
-      [
-        [623, 356],
-        [623, 240],
-      ],
-      [
-        [623, 356],
-        [685, 378],
-        [740, 404],
-        [794, 448],
-      ],
+      [[0, cy], [cx - 80, cy], [cx + 80, cy], [GW, cy]],
+      [[cx, 0], [cx, cy - 45]],
+      [[cx, cy + 45], [cx, GH]],
+      [[100 + ox, 86 + oy], [100 + ox, cy]],
+      [[223 + ox, 178 + oy], [223 + ox, cy]],
+      [[597 + ox, 178 + oy], [597 + ox, cy]],
+      [[219 + ox, 356 + oy], [219 + ox, cy]],
+      [[623 + ox, 356 + oy], [623 + ox, cy]],
+      [[623 + ox, 356 + oy], [685 + ox, 378 + oy], [740 + ox, 404 + oy], [794 + ox, 448 + oy]],
+      // ถนนสวนใต้ไปบ่อน้ำ
+      [[cx, 660], [220, 660]],
     ];
     const river = [
-      [640, 495],
-      [708, 425],
-      [774, 365],
-      [872, 314],
+      [640 + ox, 495 + oy],
+      [708 + ox, 425 + oy],
+      [774 + ox, 365 + oy],
+      [872 + ox, 314 + oy],
     ];
     activeObstacles.rivers.push({ pts: river, r: 17.5 });
 
+    // บ่อน้ำสวนใต้ (ซ้ายล่าง)
+    const pond = { x: 220, y: 682, rx: 48, ry: 28 };
+    activeObstacles.ellipses.push({ x: pond.x, y: pond.y, rx: pond.rx - 3, ry: pond.ry - 3 });
+
     const isOnPath = (x, y) => {
       for (const p of paths) if (distToPolyline(x, y, p) < 18) return true;
-      return Math.hypot((x - 427) / 86, (y - 240) / 48) <= 1.08;
+      if (Math.hypot((x - cx) / 86, (y - cy) / 48) <= 1.08) return true;
+      if (Math.hypot((x - pond.x) / (pond.rx + 14), (y - pond.y) / (pond.ry + 14)) <= 1.0) return true;
+      return false;
     };
 
     for (let y = 0; y < GH; y++) {
@@ -450,6 +654,8 @@ window.PixelMap = (function () {
         let col = gIdx < 0.36 ? "#518e48" : gIdx < 0.65 ? "#5c9e4f" : "#6ab057";
 
         const dRiv = distToPolyline(x, y, river);
+        const dPond = Math.hypot((x - pond.x) / pond.rx, (y - pond.y) / pond.ry);
+
         if (dRiv < 24 + (n2 - 0.5) * 3) {
           if (dRiv < 11) col = "#2682a1";
           else if (dRiv < 16) col = "#38a3c2";
@@ -457,6 +663,13 @@ window.PixelMap = (function () {
           else if (dRiv < 19.5) col = "#295561";
           else col = n2 > 0.5 ? "#d8ba88" : "#c7a875";
           if (dRiv < 13 && h > 0.994) animData.ripples.push({ x: x * 3, y: y * 3, phase: h * 6 });
+        } else if (dPond < 1.16 + (n2 - 0.5) * 0.08) {
+          if (dPond < 0.66) col = "#2682a1";
+          else if (dPond < 0.88) col = "#38a3c2";
+          else if (dPond < 0.97) col = "#7adbf0";
+          else if (dPond < 1.03) col = "#295561";
+          else col = n2 > 0.5 ? "#d8ba88" : "#c7a875";
+          if (dPond < 0.78 && h > 0.994) animData.ripples.push({ x: x * 3, y: y * 3, phase: h * 6 });
         } else {
           let dPath = 1e9;
           for (const p of paths) dPath = Math.min(dPath, distToPolyline(x, y, p));
@@ -465,7 +678,7 @@ window.PixelMap = (function () {
             else col = n2 > 0.48 ? "#dfc18d" : "#d4b27c";
             if (h > 0.96) col = "#c29e68";
           }
-          const plazaDist = Math.hypot((x - 427) / 76, (y - 240) / 42);
+          const plazaDist = Math.hypot((x - cx) / 76, (y - cy) / 42);
           if (plazaDist <= 1.0) {
             const tx = Math.floor(x / 10),
               ty = Math.floor(y / 8),
@@ -486,190 +699,409 @@ window.PixelMap = (function () {
     }
     c.putImageData(imgData, 0, 0);
 
-    drawAngledBridge(c, 720, 384, 760, 424, 12);
-    drawFenceSegment(c, 32, 198, 80, 198);
-    drawFenceSegment(c, 120, 198, 166, 198);
-    drawFenceSegment(c, 36, 286, 166, 286);
-    drawFenceSegment(c, 476, 314, 568, 314);
+    // สะพาน & รั้วเดิม
+    drawAngledBridge(c, 720 + ox, 384 + oy, 760 + ox, 424 + oy, 12);
+    drawFenceSegment(c, 32, 198 + oy, 80 + ox, 198 + oy);
+    drawFenceSegment(c, 120 + ox, 198 + oy, 166 + ox, 198 + oy);
+    drawFenceSegment(c, 36, 286 + oy, 166 + ox, 286 + oy);
+    drawFenceSegment(c, 476 + ox, 314 + oy, 568 + ox, 314 + oy);
 
-    drawCottage(c, 180, 110, "red", animData.lights, animData.chimneys);
-    drawCottage(c, 554, 110, "blue", animData.lights, animData.chimneys);
-    drawCottage(c, 176, 290, "blue", animData.lights, animData.chimneys);
-    drawCottage(c, 580, 290, "red", animData.lights, animData.chimneys);
-    drawMarketStall(c, 296, 172, "#dc2626");
-    drawMarketStall(c, 488, 172, "#0284c7");
+    // บ้าน 4 หลัง + ร้านตลาด 2 ร้าน + ลังไม้
+    drawCottage(c, 180 + ox, 110 + oy, "red", animData.lights, animData.chimneys);
+    drawCottage(c, 554 + ox, 110 + oy, "blue", animData.lights, animData.chimneys);
+    drawCottage(c, 176 + ox, 290 + oy, "blue", animData.lights, animData.chimneys);
+    drawCottage(c, 580 + ox, 290 + oy, "red", animData.lights, animData.chimneys);
+    drawMarketStall(c, 296 + ox, 172 + oy, "#dc2626");
+    drawMarketStall(c, 488 + ox, 172 + oy, "#0284c7");
+    drawCrates(c, 256, 354);
+    drawCrates(c, 526, 354);
 
-    drawFountain(c, 427, 232);
-    drawLantern(c, 352, 212, animData.lights);
-    drawLantern(c, 502, 212, animData.lights);
-    drawLantern(c, 352, 276, animData.lights);
-    drawLantern(c, 502, 276, animData.lights);
-    drawLantern(c, 124, 224, animData.lights);
-    drawLantern(c, 678, 224, animData.lights);
+    // น้ำพุ & โคมไฟ
+    drawFountain(c, cx, 392);
+    drawLantern(c, 352 + ox, 212 + oy, animData.lights);
+    drawLantern(c, 502 + ox, 212 + oy, animData.lights);
+    drawLantern(c, 352 + ox, 276 + oy, animData.lights);
+    drawLantern(c, 502 + ox, 276 + oy, animData.lights);
+    drawLantern(c, 124 + ox, 224 + oy, animData.lights);
+    drawLantern(c, 678 + ox, 224 + oy, animData.lights);
 
-    drawBush(c, 168, 180, "#f472b6");
-    drawBush(c, 278, 180, "#fde047");
-    drawBush(c, 542, 180, "#f8fafc");
-    drawBush(c, 652, 180, "#fde047");
-    drawBush(c, 164, 360, "#fde047");
-    drawBush(c, 678, 360, "#f472b6");
+    // ซุ้มประตูเหนือไปทุ่งหิมะ + โคมไฟฟ้า
+    drawArchPillar(c, cx - 32, 68, "ice", animData.lights);
+    drawArchPillar(c, cx + 32, 68, "ice", animData.lights);
+    drawSignpost(c, cx + 48, 86);
+    drawLantern(c, cx - 24, 150, animData.lights, "56, 189, 248");
+    drawLantern(c, cx + 24, 150, animData.lights, "56, 189, 248");
 
+    // สวนเหนือ (ม้านั่ง, บ่อน้ำอธิษฐาน)
+    drawWell(c, 184, 148);
+    drawBench(c, 342, 184);
+    drawBench(c, 458, 184);
+    drawSignpost(c, 742, 378); // ป้ายไปทุ่งหญ้า
+
+    // สวนใต้ (ม้านั่งรอบบ่อน้ำ, โคมไฟ, โขดหิน)
+    drawBench(c, 342, 620);
+    drawBench(c, 458, 620);
+    drawLantern(c, cx - 24, 650, animData.lights);
+    drawLantern(c, cx + 24, 650, animData.lights);
+    drawBoulder(c, 166, 676, "moss");
+    drawBoulder(c, 282, 704, "stone");
+    drawCrates(c, 616, 154);
+    drawSignpost(c, 280, 646);
+
+    // พุ่มไม้
+    [
+      [141, 340, "#f472b6"], [251, 340, "#fde047"], [515, 340, "#f8fafc"], [625, 340, "#fde047"],
+      [137, 520, "#fde047"], [651, 520, "#f472b6"],
+      [250, 128, "#f472b6"], [550, 128, "#bae6fd"], [310, 120, "#fde047"], [490, 120, "#f472b6"],
+      [130, 645, "#f472b6"], [300, 728, "#fde047"], [490, 700, "#bae6fd"],
+    ].forEach(([bx, by, fc]) => drawBush(c, bx, by, fc));
+
+    // ต้นไม้เมืองเดิม + สวนเหนือ + สวนใต้
     const townTrees = [
-      [52, 62, "sakura"],
-      [148, 66, "round"],
-      [48, 146, "pine"],
-      [152, 148, "sakura"],
-      [54, 338, "round"],
-      [118, 398, "pine"],
-      [296, 86, "autumn"],
-      [378, 74, "sakura"],
-      [476, 74, "round"],
-      [534, 84, "pine"],
-      [676, 88, "sakura"],
-      [758, 118, "round"],
-      [812, 76, "pine"],
-      [802, 194, "autumn"],
-      [724, 200, "sakura"],
-      [320, 334, "round"],
-      [352, 392, "sakura"],
-      [506, 358, "pine"],
-      [536, 412, "round"],
-      [702, 306, "autumn"],
-      [794, 286, "round"],
-      [816, 434, "pine"],
-      [272, 444, "autumn"],
-      [64, 438, "sakura"],
-      [266, 212, "round"],
-      [538, 212, "sakura"],
-      [322, 276, "pine"],
-      [536, 276, "round"],
-      [662, 436, "round"],
-      [382, 442, "pine"],
+      // โซนกลางหมู่บ้าน (เลื่อน ox, oy แล้ว)
+      [50, 222, "sakura"], [121, 226, "round"], [48, 306, "pine"], [125, 308, "sakura"],
+      [50, 498, "round"], [91, 558, "pine"], [269, 246, "autumn"], [351, 234, "sakura"],
+      [449, 234, "round"], [507, 244, "pine"], [649, 248, "sakura"], [731, 278, "round"],
+      [756, 236, "pine"], [755, 354, "autumn"], [697, 360, "sakura"], [293, 494, "round"],
+      [325, 552, "sakura"], [479, 518, "pine"], [509, 572, "round"], [675, 466, "autumn"],
+      [756, 446, "round"], [758, 594, "pine"], [245, 604, "autumn"], [56, 598, "sakura"],
+      [239, 372, "round"], [511, 372, "sakura"], [295, 436, "pine"], [509, 436, "round"],
+      [635, 596, "round"], [355, 602, "pine"],
+      // สวนเหนือ (ขนาบถนนไปทุ่งหิมะ)
+      [72, 68, "pine"], [144, 72, "sakura"], [240, 74, "autumn"], [310, 68, "sakura"],
+      [490, 68, "sakura"], [570, 78, "round"], [660, 74, "pine"], [742, 86, "autumn"],
+      [88, 152, "round"], [274, 160, "pine"], [564, 158, "sakura"], [708, 162, "round"],
+      // สวนใต้
+      [66, 720, "pine"], [142, 748, "sakura"], [322, 742, "autumn"], [478, 744, "round"],
+      [564, 726, "pine"], [652, 738, "sakura"], [736, 722, "round"], [526, 650, "autumn"],
+      [614, 676, "pine"], [734, 652, "sakura"],
     ];
     townTrees.forEach(([tx, ty, kind]) => registerTree(tx, ty, kind));
 
+    // NPC ไกด์วาร์ปยืนข้างน้ำพุกลางเมือง
+    activeNpcs.push({
+      id: "warp_keeper",
+      name: "ไกด์มิลิน",
+      badge: "วาร์ปไปแมพอื่น",
+      x: 442 * 3,
+      footY: 414 * 3,
+      hair: "high_ponytail",
+      hair_color: "#f5e1a4",
+      clothes: "magic_cape",
+      weapon: "",
+      eye_style: "sparkle",
+      eye_color: "#38bdf8",
+    });
 
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 150; i++) {
       const fx = 24 + Math.floor(rng() * (GW - 48)),
         fy = 24 + Math.floor(rng() * (GH - 48));
       if (isOnPath(fx, fy) || distToPolyline(fx, fy, river) < 28) continue;
-      if (i < 36) drawGrassTuft(c, fx, fy);
+      if (i < 65) drawGrassTuft(c, fx, fy);
       else drawFlowerPatch(c, fx, fy, ["#fffbeb", "#fde047", "#f9a8d4", "#bae6fd"][i % 4], 400 + i);
     }
   }
 
+  // ===== ธีมแมพป่า/สนาม =====
   const THEMES = {
-    grass: { ground: ["#498741", "#569c49", "#66af53", "#77bf5f"], trees: ["round", "pine", "round", "autumn", "sakura", "pine"] },
-    forest: { ground: ["#24503a", "#2d6144", "#38724c", "#458456"], trees: ["pine", "pine", "round"] },
-    volcano: { ground: ["#2b2023", "#3a2a2b", "#4a3432", "#6b3a2c"], trees: ["autumn"] },
+    arena: {
+      ground: ["#1e1b2e", "#28223d", "#332a4f", "#3f3361"],
+      path: ["#3b3355", "#564b75", "#6d5f94"],
+      trees: ["crystal_tree", "dead_tree"],
+      boulder: "stone",
+      tuft: null,
+      pebble: ["#1e1b2e", "#6d5f94"],
+      flowers: null,
+    },
+    grass: {
+      ground: ["#498741", "#569c49", "#66af53", "#77bf5f"],
+      path: ["#b5925d", "#d4b27c", "#dfc18d"],
+      trees: ["round", "pine", "round", "autumn", "sakura", "pine"],
+      boulder: "stone",
+      tuft: ["#3f7d3a", "#498f42"],
+      pebble: ["#7c858e", "#aeb6bd"],
+      flowers: ["#fffbeb", "#fde047", "#f9a8d4", "#bae6fd"],
+    },
+    forest: {
+      ground: ["#24503a", "#2d6144", "#38724c", "#458456"],
+      path: ["#4d4035", "#695544", "#7a6350"],
+      trees: ["pine", "pine", "round"],
+      boulder: "moss",
+      tuft: ["#1d402f", "#2f6b47"],
+      pebble: ["#475569", "#64748b"],
+      flowers: ["#a7f3d0", "#67e8f9", "#fef08a", "#fbcfe8"],
+    },
+    volcano: {
+      ground: ["#2b2023", "#3a2a2b", "#4a3432", "#6b3a2c"],
+      path: ["#261d1c", "#423330", "#54403b"],
+      trees: ["dead_tree", "dead_tree", "autumn"],
+      boulder: "lava",
+      tuft: null,
+      pebble: ["#1f181a", "#524142"],
+      flowers: null,
+    },
+    snow: {
+      ground: ["#cbd5e1", "#dbeafe", "#e8f2fc", "#f4f9ff"],
+      path: ["#94a3b8", "#b4c6dc", "#cbd8e8"],
+      trees: ["snow_pine", "snow_pine", "snow_pine"],
+      boulder: "ice",
+      tuft: ["#93c5fd", "#bfdbfe"],
+      pebble: ["#64748b", "#94a3b8"],
+      flowers: ["#e0f2fe", "#bae6fd", "#f8fafc"],
+    },
+    glacier: {
+      ground: ["#1e3a5f", "#254e7a", "#3b82a6", "#7dd3fc"],
+      path: ["#1e293b", "#33557a", "#5282ad"],
+      trees: ["crystal_tree", "snow_pine", "crystal_tree"],
+      boulder: "ice",
+      tuft: null,
+      pebble: ["#1e3a5f", "#7dd3fc"],
+      flowers: null,
+    },
   };
-  function buildField(c, imgData, GW, GH, themeName) {
+
+   function buildField(c, imgData, GW, GH, mapData) {
+    const themeName = mapData.theme || "grass";
     const theme = THEMES[themeName] || THEMES.grass;
+    const seedMap = { arena: 5511, grass: 9955, forest: 4412, volcano: 6677, snow: 7788, glacier: 8899 };
     const d = imgData.data,
-      rng = mulberry32(9955);
-    animData = { id: "", ripples: [], lights: [], chimneys: [], fountain: null };
+      rng = mulberry32(seedMap[themeName] || 9955);
+    animData = { id: mapData.id, theme: themeName, ripples: [], lights: [], chimneys: [], sparkles: [], fountain: null };
+
+    const warps = mapData.warps || [];
+    const mainRoad =
+      warps.length >= 2
+        ? [
+            [warps[0].x / 3, warps[0].y / 3],
+            [GW / 2, GH / 2],
+            [warps[1].x / 3, warps[1].y / 3],
+          ]
+        : warps.length === 1
+          ? [
+              [warps[0].x / 3, warps[0].y / 3],
+              [GW / 2, GH / 2],
+            ]
+          : [];
+
+    const pools = [];
+    if (themeName === "grass") pools.push({ x: 220, y: 200, rx: 48, ry: 28, kind: "water" }, { x: 580, y: 600, rx: 44, ry: 26, kind: "water" });
+    else if (themeName === "forest") pools.push({ x: 210, y: 600, rx: 50, ry: 30, kind: "water" }, { x: 590, y: 200, rx: 42, ry: 24, kind: "water" });
+    else if (themeName === "volcano") pools.push({ x: 240, y: 220, rx: 52, ry: 30, kind: "lava" }, { x: 560, y: 580, rx: 56, ry: 34, kind: "lava" }, { x: 590, y: 210, rx: 40, ry: 22, kind: "lava" });
+    else if (themeName === "snow") pools.push({ x: 200, y: 230, rx: 50, ry: 30, kind: "ice" }, { x: 600, y: 560, rx: 48, ry: 28, kind: "ice" });
+    else if (themeName === "glacier") pools.push({ x: 200, y: 400, rx: 52, ry: 32, kind: "ice" }, { x: 600, y: 400, rx: 52, ry: 32, kind: "ice" });
+
+    pools.forEach((p) => {
+      activeObstacles.ellipses.push({ x: p.x, y: p.y, rx: p.rx - 4, ry: p.ry - 4 });
+    });
+
+    const isOnPool = (x, y, pad = 16) => pools.some((p) => Math.hypot((x - p.x) / (p.rx + pad), (y - p.y) / (p.ry + pad)) <= 1.0);
+    const isOnRoad = (x, y, w = 24) => mainRoad.length >= 2 && distToPolyline(x, y, mainRoad) < w;
 
     for (let y = 0; y < GH; y++) {
       for (let x = 0; x < GW; x++) {
         const n1 = valueNoise(x, y, 48, 5),
           n2 = valueNoise(x, y, 16, 19),
           n3 = valueNoise(x, y, 6, 41),
+          h = hash2(x, y, 57),
           bay = BAYER4[y & 3][x & 3] / 16;
         const cx = (x - GW / 2) / (GW * 0.55),
           cy = (y - GH / 2) / (GH * 0.58),
           centerGlow = Math.max(0, 1 - (cx * cx + cy * cy)) * 0.14;
         const v = n1 * 0.62 + n2 * 0.28 + n3 * 0.1 + centerGlow + (bay - 0.5) * 0.045;
         let col = theme.ground[v < 0.34 ? 0 : v < 0.56 ? 1 : v < 0.78 ? 2 : 3];
+
+        // ลานประลองวงกลมกลางแมพ boss_arena
+        if (themeName === "arena") {
+          const ad = Math.hypot((x - GW / 2) / 210, (y - GH / 2) / 210);
+          if (ad < 1.0) {
+            if (ad > 0.96 || (ad > 0.62 && ad < 0.645)) col = "#facc15";
+            else if (ad > 0.92) col = "#6d28d9";
+            else if ((Math.floor(x / 16) + Math.floor(y / 16)) % 2 === 0) col = "#382f57";
+            else col = "#2e2747";
+          } else if (isOnRoad(x, y, 22)) {
+            col = n2 > 0.5 ? "#564b75" : "#443a61";
+          }
+          if (ad < 0.98 && h > 0.9985) animData.sparkles.push({ x: x * 3, y: y * 3, phase: h * 10 });
+          const [r, g, b] = hexToRgb(col);
+          setPx(d, GW, GH, x, y, r, g, b);
+          continue;
+        }
+
+        let hitPool = null;
+        let minD = 99;
+        for (const p of pools) {
+          const dp = Math.hypot((x - p.x) / p.rx, (y - p.y) / p.ry);
+          if (dp < minD) {
+            minD = dp;
+            hitPool = p;
+          }
+        }
+        if (hitPool && minD < 1.15 + (n2 - 0.5) * 0.12) {
+          if (hitPool.kind === "lava") {
+            if (minD < 0.55) col = "#facc15";
+            else if (minD < 0.82) col = "#f97316";
+            else if (minD < 0.96) col = "#dc2626";
+            else if (minD < 1.04) col = "#450a0a";
+            else col = "#1f1515";
+            if (minD < 0.78 && h > 0.996) animData.lights.push({ x: x * 3, y: y * 3, r: 62, color: "249, 115, 22" });
+          } else if (hitPool.kind === "ice") {
+            if (minD < 0.75) col = (x + y) % 24 < 3 ? "#e0f2fe" : "#7dd3fc";
+            else if (minD < 0.96) col = "#38bdf8";
+            else if (minD < 1.04) col = "#0284c7";
+            else col = themeName === "glacier" ? "#bae6fd" : "#e2e8f0";
+            if (minD < 0.82 && h > 0.995) animData.sparkles.push({ x: x * 3, y: y * 3, phase: h * 8 });
+          } else {
+            if (minD < 0.66) col = "#2682a1";
+            else if (minD < 0.88) col = "#38a3c2";
+            else if (minD < 0.97) col = "#7adbf0";
+            else if (minD < 1.03) col = "#295561";
+            else col = n2 > 0.5 ? "#d8ba88" : "#c7a875";
+            if (minD < 0.78 && h > 0.995) animData.ripples.push({ x: x * 3, y: y * 3, phase: h * 6 });
+          }
+        } else if (isOnRoad(x, y, 16 + (n2 - 0.5) * 3)) {
+          const dr = distToPolyline(x, y, mainRoad);
+          col = dr > 13 ? theme.path[0] : n2 > 0.5 ? theme.path[2] : theme.path[1];
+          if (h > 0.965) col = theme.path[0];
+        } else if (themeName === "volcano" && n3 > 0.88 && v > 0.6) {
+          col = n3 > 0.93 ? "#f97316" : "#991b1b";
+        } else if (themeName === "glacier" && h > 0.9985) {
+          animData.sparkles.push({ x: x * 3, y: y * 3, phase: h * 10 });
+        }
+
         const [r, g, b] = hexToRgb(col);
         setPx(d, GW, GH, x, y, r, g, b);
       }
     }
     c.putImageData(imgData, 0, 0);
 
-    for (let i = 0; i < (themeName === "volcano" ? 0 : 240); i++) {
+    for (let i = 0; i < 240; i++) {
       const fx = 24 + Math.floor(rng() * (GW - 48)),
         fy = 24 + Math.floor(rng() * (GH - 48));
-      if (i < 120) drawGrassTuft(c, fx, fy);
-      else if (i < 150) drawSmallPebble(c, fx, fy);
-      else drawFlowerPatch(c, fx, fy, ["#fffbeb", "#fde047", "#f9a8d4", "#bae6fd"][i % 4], 700 + i);
+      if (isOnPool(fx, fy, 12) || isOnRoad(fx, fy, 18)) continue;
+      if (theme.tuft && i < 110) drawGrassTuft(c, fx, fy, theme.tuft[0], theme.tuft[1]);
+      else if (i < 160) drawSmallPebble(c, fx, fy, theme.pebble[0], theme.pebble[1]);
+      else if (theme.flowers) drawFlowerPatch(c, fx, fy, theme.flowers[i % theme.flowers.length], 700 + i);
+    }
+
+    if (themeName === "arena") {
+      // เสา 4 มุมลานบอส + คบเพลิงรอบวง + ป้ายทางกลับเมือง
+      drawArchPillar(c, 220, 220, "stone", animData.lights);
+      drawArchPillar(c, 580, 220, "stone", animData.lights);
+      drawArchPillar(c, 220, 580, "stone", animData.lights);
+      drawArchPillar(c, 580, 580, "stone", animData.lights);
+      drawCampfire(c, 280, 280, animData.lights, animData.chimneys);
+      drawCampfire(c, 520, 280, animData.lights, animData.chimneys);
+      drawCampfire(c, 280, 520, animData.lights, animData.chimneys);
+      drawCampfire(c, 520, 520, animData.lights, animData.chimneys);
+      drawSignpost(c, 728, 376);
+      [[100, 120], [120, 680], [680, 120], [680, 680]].forEach(([x, y]) => drawCrystalCluster(c, x, y, animData.lights));
+      // ต้นไม้/ผลึกเฉพาะขอบนอกลานบอส กลางลานโล่งไว้สู้บอส!
+      [[60, 80], [160, 60], [640, 60], [740, 80], [60, 720], [160, 740], [640, 740], [740, 720], [60, 280], [60, 520], [740, 280], [740, 520]].forEach(([tx, ty], i) => {
+        if (isClearOfWarpsAndSpawn(tx, ty, mapData, 54)) registerTree(tx, ty, i % 2 === 0 ? "crystal_tree" : "dead_tree");
+      });
+      return;
+    }
+
+    if (themeName === "grass") {
+      drawCampfire(c, 400, 390, animData.lights, animData.chimneys);
+      drawTent(c, 360, 372);
+      drawCrates(c, 446, 376);
+      drawSignpost(c, 74, 378);
+      drawSignpost(c, 728, 378);
+      drawFenceSegment(c, 150, 290, 250, 290);
+      drawFenceSegment(c, 550, 510, 650, 510);
+      [[170, 560], [640, 240], [320, 670], [490, 140], [110, 180], [690, 620]].forEach(([x, y]) => drawBoulder(c, x, y, "stone"));
+    } else if (themeName === "forest") {
+      drawLantern(c, 400, 370, animData.lights);
+      drawLantern(c, 160, 380, animData.lights);
+      drawLantern(c, 640, 380, animData.lights);
+      drawSignpost(c, 74, 378);
+      drawSignpost(c, 728, 378);
+      [[300, 240], [520, 580], [140, 500], [660, 310]].forEach(([x, y]) => drawLog(c, x, y));
+      [[180, 180], [620, 640], [440, 690], [340, 130]].forEach(([x, y]) => drawBoulder(c, x, y, "moss"));
+      for (let i = 0; i < 28; i++) {
+        const mx = 60 + Math.floor(rng() * (GW - 120)),
+          my = 60 + Math.floor(rng() * (GH - 120));
+        if (!isOnPool(mx, my, 16) && !isOnRoad(mx, my, 22)) drawMushroomCluster(c, mx, my, i % 2 === 0);
+      }
+    } else if (themeName === "volcano") {
+      drawSignpost(c, 74, 378);
+      [[170, 560], [640, 310], [380, 180], [450, 660], [120, 280], [700, 480], [320, 520], [510, 160]].forEach(([x, y]) => drawBoulder(c, x, y, "lava"));
+      [[240, 220], [560, 580], [590, 210]].forEach(([x, y]) => animData.chimneys.push({ x: x * 3, y: y * 3 }));
+      drawArchPillar(c, 370, 360, "stone", animData.lights);
+      drawArchPillar(c, 430, 360, "stone", animData.lights);
+    } else if (themeName === "snow") {
+      drawCampfire(c, 420, 405, animData.lights, animData.chimneys);
+      drawTent(c, 368, 396);
+      drawSnowman(c, 466, 392);
+      drawSnowman(c, 270, 580);
+      drawSnowman(c, 540, 220);
+      drawArchPillar(c, 368, 70, "ice", animData.lights);
+      drawArchPillar(c, 432, 70, "ice", animData.lights);
+      drawSignpost(c, 444, 720);
+      drawSignpost(c, 448, 86);
+      drawLantern(c, 366, 200, animData.lights, "56, 189, 248");
+      drawLantern(c, 434, 200, animData.lights, "56, 189, 248");
+      drawLantern(c, 366, 590, animData.lights, "56, 189, 248");
+      drawLantern(c, 434, 590, animData.lights, "56, 189, 248");
+      [[150, 520], [660, 300], [290, 160], [520, 660]].forEach(([x, y]) => drawBoulder(c, x, y, "ice"));
+    } else if (themeName === "glacier") {
+      drawCrystalCluster(c, 400, 300, animData.lights);
+      drawArchPillar(c, 326, 280, "ice", animData.lights);
+      drawArchPillar(c, 474, 280, "ice", animData.lights);
+      drawArchPillar(c, 326, 440, "ice", animData.lights);
+      drawArchPillar(c, 474, 440, "ice", animData.lights);
+      drawCrystalCluster(c, 160, 160, animData.lights);
+      drawCrystalCluster(c, 640, 160, animData.lights);
+      drawCrystalCluster(c, 160, 620, animData.lights);
+      drawCrystalCluster(c, 640, 620, animData.lights);
+      drawCrystalCluster(c, 300, 600, animData.lights);
+      drawCrystalCluster(c, 500, 600, animData.lights);
+      drawBoulder(c, 280, 190, "ice");
+      drawBoulder(c, 520, 190, "ice");
+      drawSignpost(c, 444, 720);
     }
 
     const kinds = theme.trees;
     const fieldTrees = [
-      [48, 72],
-      [116, 48],
-      [260, 56],
-      [420, 64],
-      [610, 52],
-      [820, 62],
-      [1020, 54],
-      [1226, 78],
-      [44, 240],
-      [52, 460],
-      [64, 650],
-      [220, 678],
-      [480, 672],
-      [740, 680],
-      [990, 668],
-      [1224, 652],
-      [1234, 440],
-      [1228, 250],
-      [210, 180],
-      [248, 206],
-      [190, 340],
-      [285, 510],
-      [326, 535],
-      [430, 210],
-      [472, 232],
-      [520, 480],
-      [562, 505],
-      [705, 185],
-      [750, 212],
-      [725, 420],
-      [780, 550],
-      [940, 195],
-      [984, 224],
-      [910, 380],
-      [975, 515],
-      [1025, 538],
-      [360, 360],
-      [625, 325],
-      [850, 290],
-      [440, 565],
-      [865, 595],
-      [150, 560],
-      [1120, 360],
-      [1135, 165],
-      [135, 140],
-      [1140, 555],
+      [48, 72], [136, 56], [244, 62], [326, 58], [478, 60], [568, 56], [666, 62], [750, 74],
+      [54, 738], [148, 746], [258, 742], [330, 748], [476, 744], [564, 740], [660, 744], [748, 732],
+      [46, 190], [48, 300], [50, 500], [46, 620],
+      [754, 190], [752, 300], [752, 500], [756, 620],
+      [140, 160], [290, 290], [520, 270], [670, 150],
+      [130, 480], [280, 520], [520, 520], [670, 490],
+      [210, 660], [600, 660], [160, 320], [640, 310],
+      [350, 140], [460, 140], [340, 660], [470, 660],
+      [120, 650], [680, 650], [120, 240], [680, 240],
     ];
     fieldTrees.forEach(([fx, fy], i) => {
-      const tx = Math.round((fx * GW) / 1280),
-        ty = Math.round((fy * GH) / 720);
+      const tx = Math.round((fx * GW) / 800),
+        ty = Math.round((fy * GH) / 800);
+      if (isOnPool(tx, ty, 20) || isOnRoad(tx, ty, 32) || !isClearOfWarpsAndSpawn(tx, ty, mapData, 54)) return;
       registerTree(tx, ty, kinds[i % kinds.length]);
-      if (i % 3 === 0 && themeName !== "volcano") drawBush(c, tx + 24, ty + 8, i % 2 === 0 ? "#fde047" : "#f9a8d4");
+      if (i % 3 === 0 && themeName !== "volcano" && themeName !== "glacier" && themeName !== "snow") {
+        drawBush(c, tx + 22, ty + 8, i % 2 === 0 ? "#fde047" : "#f9a8d4");
+      }
     });
-
   }
 
   function build(mapData) {
     activeTrees = [];
     activeNpcs = [];
     activeObstacles = { rects: [], circles: [], ellipses: [], segs: [], rivers: [], bridges: [] };
-    const lw = mapData?.width || 2560,
-      lh = mapData?.height || 1440;
+    const lw = mapData?.width || 2400,
+      lh = mapData?.height || 2400;
     const GW = Math.max(160, Math.ceil(lw / 3)),
-      GH = Math.max(120, Math.ceil(lh / 3));
+      GH = Math.max(160, Math.ceil(lh / 3));
     const off = document.createElement("canvas");
     off.width = GW;
     off.height = GH;
     const c = off.getContext("2d"),
       imgData = c.createImageData(GW, GH);
     if (mapData.id === "town") buildTown(c, imgData, GW, GH);
-    else {
-      buildField(c, imgData, GW, GH, mapData.theme);
-      animData.id = mapData.id;
-    }
+    else buildField(c, imgData, GW, GH, mapData);
+    // ใช้รายการ NPC จาก Server เป็นหลักเสมอ
+    activeNpcs = Array.isArray(mapData?.npcs) ? mapData.npcs : [];
     return off;
   }
 
@@ -702,53 +1134,24 @@ window.PixelMap = (function () {
     return false;
   }
 
-  function drawMinimapOverlay(ctx, ox, oy, sx, sy, mapData, hasMapCanvas) {
+ function drawMinimapOverlay(ctx, ox, oy, sx, sy, mapData, hasMapCanvas) {
     const isField = mapData && mapData.id !== "town";
-    const mw = (mapData?.width || 2560) * sx,
-      mh = (mapData?.height || 1440) * sy;
+    const mw = (mapData?.width || 2400) * sx,
+      mh = (mapData?.height || 2400) * sy;
     if (!hasMapCanvas) {
-      ctx.fillStyle = "#539447";
+      const bg = { town: "#539447", arena: "#28223d", grass: "#539447", forest: "#2d6144", volcano: "#3a2a2b", snow: "#dbeafe", glacier: "#254e7a" }[mapData?.theme || "grass"] || "#539447";
+      ctx.fillStyle = bg;
       ctx.fillRect(ox, oy, mw, mh);
-      if (!isField) {
-        ctx.fillStyle = "#d4b27c";
-        ctx.fillRect(ox, oy + 230 * 3 * sy, mw, 22 * 3 * sy);
-        ctx.fillRect(ox + 417 * 3 * sx, oy, 22 * 3 * sx, mh);
-        ctx.fillStyle = "#bcc4cf";
-        ctx.beginPath();
-        ctx.ellipse(ox + 427 * 3 * sx, oy + 240 * 3 * sy, 76 * 3 * sx, 42 * 3 * sy, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#38bdf8";
-        ctx.beginPath();
-        ctx.ellipse(ox + 427 * 3 * sx, oy + 232 * 3 * sy, 18 * 3 * sx, 9 * 3 * sy, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#2682a1";
-        ctx.lineWidth = Math.max(4, 24 * 3 * sx);
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(ox + 640 * 3 * sx, oy + 495 * 3 * sy);
-        ctx.lineTo(ox + 774 * 3 * sx, oy + 365 * 3 * sy);
-        ctx.lineTo(ox + 872 * 3 * sx, oy + 314 * 3 * sy);
-        ctx.stroke();
-        ctx.strokeStyle = "#945f34";
-        ctx.lineWidth = Math.max(3, 14 * 3 * sx);
-        ctx.beginPath();
-        ctx.moveTo(ox + 720 * 3 * sx, oy + 384 * 3 * sy);
-        ctx.lineTo(ox + 760 * 3 * sx, oy + 424 * 3 * sy);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = "#66af53";
-        ctx.beginPath();
-        ctx.ellipse(ox + mw / 2, oy + mh / 2, mw * 0.35, mh * 0.35, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
 
     if (!isField) {
+      const oxT = -27,
+        oyT = 160;
       [
-        [180, 110, "#bf4b3b"],
-        [554, 110, "#2e629c"],
-        [176, 290, "#2e629c"],
-        [580, 290, "#bf4b3b"],
+        [180 + oxT, 110 + oyT, "#bf4b3b"],
+        [554 + oxT, 110 + oyT, "#2e629c"],
+        [176 + oxT, 290 + oyT, "#2e629c"],
+        [580 + oxT, 290 + oyT, "#bf4b3b"],
       ].forEach(([hx, hy, roof]) => {
         const rx = ox + hx * 3 * sx,
           ry = oy + hy * 3 * sy,
@@ -762,8 +1165,8 @@ window.PixelMap = (function () {
         ctx.fillRect(rx, ry, rw, rh * 0.52);
       });
       [
-        [296, 172, "#dc2626"],
-        [488, 172, "#0284c7"],
+        [296 + oxT, 172 + oyT, "#dc2626"],
+        [488 + oxT, 172 + oyT, "#0284c7"],
       ].forEach(([mx, my, col]) => {
         const rx = ox + mx * 3 * sx,
           ry = oy + my * 3 * sy,
@@ -778,17 +1181,25 @@ window.PixelMap = (function () {
       });
     }
 
+    const treeColMap = {
+      sakura: "#f49ac1",
+      autumn: "#e68335",
+      pine: "#236143",
+      snow_pine: "#93c5fd",
+      dead_tree: "#57534e",
+      crystal_tree: "#22d3ee",
+      round: "#429648",
+    };
     activeTrees.forEach((tr) => {
       const tx = ox + tr.x * sx,
         ty = oy + (tr.footY - 24) * sy;
-      const col = tr.kind === "sakura" ? "#f49ac1" : tr.kind === "autumn" ? "#e68335" : tr.kind === "pine" ? "#236143" : "#429648";
-      ctx.fillStyle = "rgba(15,28,18,0.78)";
+      ctx.fillStyle = "rgba(15,28,18,0.72)";
       ctx.beginPath();
-      ctx.arc(tx, ty, 3.2, 0, Math.PI * 2);
+      ctx.arc(tx, ty, 2.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = col;
+      ctx.fillStyle = treeColMap[tr.kind] || "#429648";
       ctx.beginPath();
-      ctx.arc(tx, ty, 2.2, 0, Math.PI * 2);
+      ctx.arc(tx, ty, 1.9, 0, Math.PI * 2);
       ctx.fill();
     });
   }
@@ -802,8 +1213,9 @@ window.PixelMap = (function () {
       vy1 = (cam ? cam.y + cam.h : 9999) + 120;
     ctx.save();
     (mapData.warps || []).forEach((w) => {
-      ctx.strokeStyle = "#c084fc";
-      ctx.fillStyle = "rgba(168,85,247,0.3)";
+      const isIce = w.to === "snowfield" || w.to === "glacier";
+      ctx.strokeStyle = isIce ? "#38bdf8" : "#c084fc";
+      ctx.fillStyle = isIce ? "rgba(56,189,248,0.28)" : "rgba(168,85,247,0.3)";
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.ellipse(w.x, w.y, w.r, w.r * 0.5, 0, 0, Math.PI * 2);
@@ -815,13 +1227,24 @@ window.PixelMap = (function () {
       ctx.stroke();
       ctx.font = "bold 14px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = "#f3e8ff";
+      ctx.strokeStyle = "rgba(10,15,28,0.85)";
+      ctx.lineWidth = 4;
+      ctx.strokeText(`ไป${mapNames[w.to] || w.to}`, w.x, w.y - w.r);
+      ctx.fillStyle = isIce ? "#e0f2fe" : "#f3e8ff";
       ctx.fillText(`ไป${mapNames[w.to] || w.to}`, w.x, w.y - w.r);
     });
     animData.ripples.forEach((rp) => {
       if (rp.x < vx0 || rp.x > vx1 || rp.y < vy0 || rp.y > vy1) return;
       ctx.fillStyle = `rgba(224,242,254,${0.22 + 0.45 * (Math.sin(t * 2.5 + rp.phase) * 0.5 + 0.5)})`;
       ctx.fillRect(Math.round(rp.x + Math.sin(t * 1.2 + rp.phase) * 5), Math.round(rp.y), 9, 3);
+    });
+    animData.sparkles.forEach((sp) => {
+      if (sp.x < vx0 || sp.x > vx1 || sp.y < vy0 || sp.y > vy1) return;
+      const a = Math.max(0, Math.sin(t * 3.2 + sp.phase));
+      if (a < 0.25) return;
+      ctx.fillStyle = `rgba(255,255,255,${a})`;
+      ctx.fillRect(Math.round(sp.x - 4), Math.round(sp.y), 9, 2);
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y - 4), 2, 9);
     });
     animData.lights.forEach((lt, i) => {
       if (lt.x < vx0 || lt.x > vx1 || lt.y < vy0 || lt.y > vy1) return;
@@ -838,7 +1261,7 @@ window.PixelMap = (function () {
       if (ch.x < vx0 || ch.x > vx1 || ch.y < vy0 || ch.y > vy1) return;
       for (let p = 0; p < 3; p++) {
         const ph = (t * 0.55 + p / 3 + ci * 0.4) % 1;
-        ctx.fillStyle = `rgba(241,245,249,${(1 - ph) * 0.42})`;
+        ctx.fillStyle = animData.theme === "volcano" ? `rgba(254,215,170,${(1 - ph) * 0.35})` : `rgba(241,245,249,${(1 - ph) * 0.42})`;
         ctx.beginPath();
         ctx.arc(ch.x + Math.sin(ph * 5 + ci) * 8 + ph * 10, ch.y - ph * 42, 5 + ph * 7, 0, Math.PI * 2);
         ctx.fill();

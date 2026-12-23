@@ -38,6 +38,7 @@ window.GameNet = (function () {
     me.effective_stats = { atk: u16(), magic: u16(), def: u16(), mdef: u16(), speed: u16(), cast: u16() };
     me.exp = u32();
     me.cash = u32();
+    me.gold = u32();
     return { type: "state", monsters, me };
   }
 

@@ -1,0 +1,40 @@
+{
+  "name": "Red Shroom",
+  "palette": {
+    "o": "#261410",
+    "d": "#991b1b",
+    "r": "#dc2626",
+    "b": "#ef4444",
+    "w": "#fef3c7",
+    "l": "#fffbeb",
+    "s": "#c9a980",
+    "k": "#fb7185",
+    "e": "#1c1917"
+  },
+  "rows": [
+    "........oooooooo........",
+    ".....ooorbbbbbbrooo.....",
+    "....orbwwbbbbbbwwbro....",
+    "...orbbwwbbbbbwwbbdro...",
+    "..orbbbbbbbwwbbbbbbdro..",
+    ".orrrbbbbbwwwbbbbbrrrdo.",
+    ".orrwwrrrrrwwrrrrrwrrdo.",
+    ".odrrwwrrrrrrrrrrrrrrdo.",
+    ".odrrrrrrrrrrrrrrwwrrdo.",
+    ".odddddrrrrwwrrrrdddddo.",
+    "..oooddddddddddddddooo..",
+    ".....oooddddddddooo.....",
+    "......owwwwwwwwwwo......",
+    "......olwwwwwwwwso......",
+    "......owweewweewso......",
+    "......owweewweewso......",
+    "......owkwwwwwwkso......",
+    "......owwwwwwwwwso......",
+    "......olwwwwwwwwso......",
+    "......ossswwwwssso......",
+    "......ossssoosssso......",
+    ".......ooww..wwoo.......",
+    "........oo....oo........",
+    "........................"
+  ]
+}

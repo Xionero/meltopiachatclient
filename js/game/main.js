@@ -1,10 +1,10 @@
 // main.js
 
-const SERVER_URL = "https://meltopiachatproject.onrender.com";
-const WS_URL = "wss://meltopiachatproject.onrender.com";
+//const SERVER_URL = "https://meltopiachatproject.onrender.com";
+//const WS_URL = "wss://meltopiachatproject.onrender.com";
 
-//const SERVER_URL = "http://127.0.0.1:8080";
-//const WS_URL = "ws://127.0.0.1:8080";
+const SERVER_URL = "http://127.0.0.1:8080";
+const WS_URL = "ws://127.0.0.1:8080";
 window.IS_MOBILE_UI = matchMedia("(pointer: coarse)").matches || location.search.includes("mobile=1");
 let VIEW_W = 1280;
 window.HUD_INSET = Number(new URLSearchParams(location.search).get("inset") ?? 70);
@@ -20,6 +20,7 @@ let itemCatalog = [],
   unlockedItems = [],
   weaponCatalog = [],
   unlockedWeapons = [],
+   playerGold = 0,
   playerCash = 0;
 let equipped = {
   hair: "basic_female",
@@ -44,6 +45,25 @@ let aimPoint = { x: VIEW_W / 2, y: VIEW_H / 2 };
 let aimActive = false,
   mouseAttackHeld = false;
 let activeNpc = null;
+
+let returnTownCd = 0;
+const RETURN_TOWN_CD_MAX = 300;
+
+function requestNpcWarp(option) {
+  if (!option || !ws || ws.readyState !== WebSocket.OPEN) return;
+  if (playerGold < option.cost) {
+    showModalNotice(`เงิน Gold ไม่พอ (ต้องการ ${option.cost} Gold)`, true);
+    return;
+  }
+  ws.send(JSON.stringify({ type: "npc_warp", map_id: option.id }));
+}
+
+function triggerReturnTown() {
+  if (!inGame || !ws || ws.readyState !== WebSocket.OPEN) return;
+  if (mapData?.id === "town") return;
+  if (returnTownCd > 0) return;
+  ws.send(JSON.stringify({ type: "return_town" }));
+}
 
 
 function syncAimWorld() {
@@ -79,17 +99,19 @@ async function saveEquippedSkillsToServer(newSlots, okMessage) {
 
 async function unlockSkillOnServer(sk) {
   if (!session) return;
+  const cur = sk.currency === "gold" ? "Gold" : "Cash";
   try {
     const res = await fetch(`${SERVER_URL}/api/unlock_skill`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: session.token, skill_id: sk.id }) });
     const data = await res.json();
     confirmBuyId = null;
     if (!res.ok) return showModalNotice(data.error || "ซื้อสกิลไม่สำเร็จ", true);
-    playerCash = data.cash;
+    if (typeof data.gold === "number") playerGold = data.gold;
+    if (typeof data.cash === "number") playerCash = data.cash;
     unlockedSkills = data.unlocked_skills || ["basic"];
     const ns = [...equippedSkills],
       slot = !ns[1] ? 1 : !ns[2] ? 2 : targetSkillSlot;
     ns[slot] = sk.id;
-    await saveEquippedSkillsToServer(ns, `ซื้อ ${sk.name} และใส่ลงช่อง ${slot + 1} แล้ว! (-${sk.price} Cash)`);
+    await saveEquippedSkillsToServer(ns, `ซื้อ ${sk.name} และใส่ลงช่อง ${slot + 1} แล้ว! (-${sk.price} ${cur})`);
   } catch (e) {
     confirmBuyId = null;
     showModalNotice("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้", true);
@@ -119,10 +141,11 @@ function clickSkillCard(sk, unlocked, equippedHere) {
     saveEquippedSkillsToServer(ns, `ใส่ ${sk.name} ลงช่อง ${slot + 1} แล้ว!`);
     return;
   }
+  const cur = sk.currency === "gold" ? "Gold" : "Cash";
   if (confirmBuyId === sk.id) unlockSkillOnServer(sk);
   else {
     confirmBuyId = sk.id;
-    showModalNotice(`คลิก "${sk.name}" อีกครั้งเพื่อซื้อ (${sk.price} Cash)`, false);
+    showModalNotice(`คลิก "${sk.name}" อีกครั้งเพื่อซื้อ (${sk.price} ${cur})`, false);
   }
 }
 
@@ -219,30 +242,35 @@ async function saveEyeColor(c) {
 
 async function unlockItem(item) {
   if (!session) return;
+  const cur = item.currency === "gold" ? "Gold" : "Cash";
   try {
     const res = await fetch(`${SERVER_URL}/api/unlock`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: session.token, item_id: item.id }) });
     const data = await res.json();
     confirmBuyId = null;
     if (!res.ok) return showModalNotice(data.error || "ปลดล็อกไม่สำเร็จ", true);
-    playerCash = data.cash;
+    if (typeof data.gold === "number") playerGold = data.gold;
+    if (typeof data.cash === "number") playerCash = data.cash;
     unlockedItems = data.unlocked || [];
-    showModalNotice(`ปลดล็อก ${item.name} สำเร็จ! (-${item.price} Cash)`, false);
+    showModalNotice(`ปลดล็อก ${item.name} สำเร็จ! (-${item.price} ${cur})`, false);
     await equipItem(item.slot, item.id);
   } catch (e) {
     confirmBuyId = null;
     showModalNotice("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้", true);
   }
 }
+
 async function unlockWeapon(wp) {
   if (!session) return;
+  const cur = wp.currency === "gold" ? "Gold" : "Cash";
   try {
     const res = await fetch(`${SERVER_URL}/api/unlock_weapon`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: session.token, weapon_id: wp.id }) });
     const data = await res.json();
     confirmBuyId = null;
     if (!res.ok) return showModalNotice(data.error || "ซื้ออาวุธไม่สำเร็จ", true);
-    playerCash = data.cash;
+    if (typeof data.gold === "number") playerGold = data.gold;
+    if (typeof data.cash === "number") playerCash = data.cash;
     unlockedWeapons = data.unlocked_weapons || [];
-    showModalNotice(`ซื้อ ${wp.name} สำเร็จ! (-${wp.price} Cash)`, false);
+    showModalNotice(`ซื้อ ${wp.name} สำเร็จ! (-${wp.price} ${cur})`, false);
     await equipItem("weapon", wp.id);
   } catch (e) {
     confirmBuyId = null;
@@ -253,19 +281,22 @@ async function unlockWeapon(wp) {
 function clickWardrobeItem(item, unlocked, worn) {
   if (worn) return equipItem(item.slot, "");
   if (unlocked) return equipItem(item.slot, item.id);
+  const cur = item.currency === "gold" ? "Gold" : "Cash";
   if (confirmBuyId === item.id) unlockItem(item);
   else {
     confirmBuyId = item.id;
-    showModalNotice(`คลิก "${item.name}" อีกครั้งเพื่อซื้อ (${item.price} Cash)`, false);
+    showModalNotice(`คลิก "${item.name}" อีกครั้งเพื่อซื้อ (${item.price} ${cur})`, false);
   }
 }
+
 function clickWeaponCard(wp, unlocked, worn) {
   if (worn) return equipItem("weapon", "");
   if (unlocked) return equipItem("weapon", wp.id);
+  const cur = wp.currency === "gold" ? "Gold" : "Cash";
   if (confirmBuyId === wp.id) unlockWeapon(wp);
   else {
     confirmBuyId = wp.id;
-    showModalNotice(`คลิก "${wp.name}" อีกครั้งเพื่อซื้อ (${wp.price} Cash)`, false);
+    showModalNotice(`คลิก "${wp.name}" อีกครั้งเพื่อซื้อ (${wp.price} ${cur})`, false);
   }
 }
 function setWardrobeTab(tab) {
@@ -425,6 +456,7 @@ async function doLogin() {
     playerMaxHP = data.max_hp || 100;
     playerHP = playerMaxHP;
     playerExp = data.exp ?? 0;
+    playerGold = data.gold ?? 0;
     playerCash = data.cash ?? 0;
     unlockedItems = Array.isArray(data.unlocked) ? data.unlocked : ["crew_cut", "basic_female", "hime_cut", "school_m", "school_f"];
     unlockedWeapons = Array.isArray(data.unlocked_weapons) ? data.unlocked_weapons : ["bamboo_sword", "basic_staff", "wood_bow"];
@@ -602,6 +634,8 @@ const uiActions = {
   previewEyeColor,
   saveEyeColor,
   tryClickNpc,
+  requestNpcWarp,
+  triggerReturnTown,
   triggerBasicAttack: () => {
     if (inGame && !activeModal) GameBattle.performBasicAttack(getBattleCallbacks());
   },
@@ -646,6 +680,7 @@ function getSharedState() {
     playerHP,
     playerMaxHP,
     playerExp,
+    playerGold,
     playerCash,
     itemCatalog,
     unlockedItems,
@@ -660,6 +695,8 @@ function getSharedState() {
     modalNotice,
     activeModal,
     activeNpc,
+    returnTownCd,
+    returnTownCdMax: RETURN_TOWN_CD_MAX,
     skillDefs: GameBattle.getSkillDefs(),
     isMuted,
     volMain,
@@ -706,6 +743,10 @@ window.addEventListener("keydown", (e) => {
   }
   if (k === "o" && !e.repeat) {
     toggleModal("settings");
+    return;
+  }
+  if (k === "b" && !e.repeat && !activeModal) {
+    triggerReturnTown();
     return;
   }
   if (k === "e" && !e.repeat && !activeModal) {
@@ -783,7 +824,8 @@ async function doLogout() {
 
 // เซิร์ฟเวอร์ส่งมาตอนเข้าเกมและทุกครั้งที่วาป
 function applyMap(msg) {
-  mapData = msg.map;
+  mapData = { ...msg.map, npcs: Array.isArray(msg.npcs) ? msg.npcs : [] };
+  if (typeof msg.town_cd === "number") returnTownCd = Math.max(0, msg.town_cd);
   closeModals();
   mouseAttackHeld = false;
   GameBattle.clear();
@@ -831,14 +873,18 @@ async function enterGame() {
     const msg = typeof e.data === "string" ? JSON.parse(e.data) : GameNet.decode(e.data, GameBattle.getMonsterDefs());
     if (msg.type === "map") applyMap(msg);
     else if (msg.type === "error") leaveGame("บัญชีนี้กำลังออนไลน์อยู่แล้ว");
-    else if (!players.get(myKey)) return;
+    else if (msg.type === "npc_error") showModalNotice(msg.error || "วาร์ปไม่สำเร็จ", true);
+    else if (msg.type === "town_cd") {
+      returnTownCd = Math.max(0, Number(msg.remaining) || 0);
+      if (msg.error) showModalNotice(msg.error, true);
+    } else if (!players.get(myKey)) return;
     else if (msg.type === "state") {
       GameBattle.applyServer(msg.monsters);
       const s = msg.me;
       GameBattle.hurtPlayer(players.get(myKey), DRAW_SIZE, s.taken);
       if (s.level > session.level) GameBattle.triggerLevelUpVfx(players.get(myKey), DRAW_SIZE, s.level);
       session.level = s.level;
-      [playerHP, playerMaxHP, playerExp, playerCash, effectiveStats] = [s.hp, s.max_hp, s.exp, s.cash, s.effective_stats];
+      [playerHP, playerMaxHP, playerExp, playerCash, playerGold, effectiveStats] = [s.hp, s.max_hp, s.exp, s.cash, s.gold ?? 0, s.effective_stats];
     } else if (msg.type === "hits") GameBattle.applyHits(msg.hits || []);
     else if (msg.type === "pos") Object.assign(players.get(myKey), { x: msg.x, y: msg.y });
     else if (msg.type === "act") {
@@ -879,6 +925,7 @@ function sendMoveIfOnline(me, force = false) {
 }
 
 function update(dt) {
+  if (returnTownCd > 0) returnTownCd = Math.max(0, returnTownCd - dt);
   if (modalNotice) {
     modalNotice.timer -= dt;
     if (modalNotice.timer <= 0) modalNotice = null;

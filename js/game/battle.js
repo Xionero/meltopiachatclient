@@ -329,15 +329,37 @@ window.GameBattle = (function () {
     return d;
   }
 
-  // ดาเมจ/รางวัลตัดสินที่เซิร์ฟเวอร์ ฝั่งนี้แค่เอฟเฟกต์
-  function damageMonster() {}
+
+ let lastMeX = null,
+    lastMeY = null;
 
   function applyServer(list) {
     const old = new Map(monsters.map((m) => [m.uid, m]));
     const alive = new Set(list.map((s) => s.uid));
     // ตัวที่หายไปจากรายการของเซิร์ฟเวอร์ = ตาย
     monsters.forEach((m) => {
-      if (!alive.has(m.uid)) vfxList.push({ kind: "mobdeath", id: m.id, size: m.size, x: m.x + m.size / 2, y: m.y + m.size, timer: 0, duration: 0.6 });
+      if (!alive.has(m.uid)) {
+        const cx = m.x + m.size / 2,
+          cy = m.y + m.size / 2;
+        vfxList.push({ kind: "mobdeath", id: m.id, size: m.size, x: cx, y: m.y + m.size, timer: 0, duration: 0.6 });
+
+        // ปล่อยลูกแก้วแสง EXP + Gold เฉพาะมอนที่ตายใกล้จอเรา
+        if (lastMeX === null || Math.hypot(cx - lastMeX, cy - lastMeY) <= 760) {
+          const isBoss = m.max_hp >= 1000;
+          const expCount = isBoss ? 6 : 2;
+          const goldCount = isBoss ? 6 : 2;
+          for (let i = 0; i < expCount; i++) {
+            const a = Math.random() * Math.PI * 2,
+              spd = 90 + Math.random() * 140;
+            lootOrbs.push({ kind: "exp", amount: i === 0 ? m.exp : 0, color: "#38bdf8", x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, age: 0 });
+          }
+          for (let i = 0; i < goldCount; i++) {
+            const a = Math.random() * Math.PI * 2,
+              spd = 90 + Math.random() * 140;
+            lootOrbs.push({ kind: "gold", amount: i === 0 ? m.cash : 0, color: "#fbbf24", x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, age: 0 });
+          }
+        }
+      }
     });
     monsters = list.map((s) => {
       const def = monsterDefs.find((d) => d.id === s.id);
@@ -379,7 +401,6 @@ window.GameBattle = (function () {
     }
   }
 
-  // วาดการโจมตีของคนอื่น (ภาพอย่างเดียว ไม่มีดาเมจ/ตัวเลข)
   function remoteAct(p, msg, opts) {
     const w = remoteState(p);
     const a = msg.angle || 0;
@@ -410,7 +431,7 @@ window.GameBattle = (function () {
       } else {
         const theme = getWandTheme(wp.id);
         Object.assign(w, { staffRecoil: 1, chargeGlow: 1 });
-        shoot(a, theme.speed, { isBasicWand: true, color: theme.main, coreColor: theme.core, aoe: theme.aoe, pierce: theme.pierce, homing: true });
+        shoot(a, theme.speed, { isBasicWand: true, color: theme.main, coreColor: theme.core, aoe: theme.aoe, pierce: theme.pierce, homing: false });
       }
       w.comboStep = (w.comboStep + 1) % 3;
       return;
@@ -490,7 +511,7 @@ window.GameBattle = (function () {
         life: 3,
         power: eff.magic || 10,
         dmgType: "magic",
-        homing: true,
+        homing: false,
       });
       return true;
     }
@@ -578,10 +599,9 @@ window.GameBattle = (function () {
       me.y = ly;
     }
 
-    const dmgMult = isFinisher ? 1.55 : step === 1 ? 1.15 : 1.0,
-      hitArcHalf = isFinisher ? 1.65 : 1.32;
+    const hitArcHalf = isFinisher ? 1.65 : 1.32;
     let hitAny = false;
-    [...monsters].forEach((mob) => {
+    for (const mob of monsters) {
       const mcx = mob.x + mob.size / 2,
         mcy = mob.y + mob.size / 2,
         dx = mcx - pcx,
@@ -589,21 +609,16 @@ window.GameBattle = (function () {
         dist = Math.hypot(dx, dy);
       if (dist <= reach + mob.size * 0.42 && (Math.abs(angleDiff(Math.atan2(dy, dx), aimAngle)) <= hitArcHalf || dist < 44)) {
         hitAny = true;
-        damageMonster(mob, eff.atk || 10, mob.def, dmgMult, "physical", opts, {
-          knockback: isFinisher ? 340 : 190,
-          knockAngle: Math.atan2(dy, dx),
-          critChance: isFinisher ? 0.28 : 0.12,
-          color: isFinisher ? "#fde047" : theme.spark,
-        });
+        break;
       }
-    });
+    }
     if (hitAny && isFinisher) addShake(8.0);
     comboStep = (comboStep + 1) % 3;
     comboResetTimer = 0.85;
     return true;
   }
 
-  function triggerSkill(sk, opts) {
+ function triggerSkill(sk, opts) {
     if (!sk || !opts.me) return false;
     if (sk.id === "basic") return performBasicAttack(opts);
     if ((cooldowns[sk.id] || 0) > 0) return false;
@@ -629,7 +644,7 @@ window.GameBattle = (function () {
     if (sk.type === "heal" || sk.type === "area_heal") {
       const isAoE = sk.type === "area_heal",
         amt = Math.round((eff.magic || 10) * (sk.multiplier || 1.8)) + 15;
-      
+
       vfxList.push({ kind: isAoE ? "area_heal" : "heal", x: pcx, y: pcy, timer: 0, duration: isAoE ? 0.72 : 0.55 });
       castCircleTimer = 0.65;
       castCircleColor = "#4ade80";
@@ -706,12 +721,6 @@ window.GameBattle = (function () {
       strikes.forEach((pt) => {
         vfxList.push({ kind: "thunder_shock", x: pt.x, y: pt.y, timer: 0, duration: 0.45 });
         spawnParticles(pt.x, pt.y, 14, "#fef08a", { minSpd: 90, maxSpd: 260, size: 4, life: 0.35 });
-        [...monsters].forEach((mob) => {
-          const mcx = mob.x + mob.size / 2,
-            mcy = mob.y + mob.size / 2;
-          if (Math.hypot(mcx - pt.x, mcy - pt.y) <= 92)
-            damageMonster(mob, eff.magic || 10, mob.mdef, sk.multiplier || 2.4, "magic", opts, { knockback: 180, knockAngle: Math.atan2(mcy - pt.y, mcx - pt.x), critChance: 0.25, color: "#facc15" });
-        });
       });
       addShake(9);
       return true;
@@ -774,6 +783,10 @@ window.GameBattle = (function () {
 
   function update(dt, opts) {
     const me = opts.me;
+    if (me) {
+      lastMeX = me.x + opts.drawSize / 2;
+      lastMeY = me.y + opts.drawSize * 0.6;
+    }
     if (opts.canvasW) fieldW = opts.canvasW;
     if (opts.canvasH) fieldH = opts.canvasH;
     if (attackCooldown > 0) attackCooldown = Math.max(0, attackCooldown - dt);
@@ -877,33 +890,13 @@ window.GameBattle = (function () {
       const v = pr.origin ? { x: pr.origin.x - 640, y: pr.origin.y - 360, w: 1280, h: 720 } : opts.view;
       let remove = pr.life <= 0 || pr.x < v.x || pr.x > v.x + v.w || pr.y < v.y || pr.y > v.y + v.h || pr.x < -40 || pr.x > fieldW + 40 || pr.y < -40 || pr.y > fieldH + 40;
       if (!remove) {
-        const isPhys = pr.dmgType === "physical";
         for (let j = monsters.length - 1; j >= 0; j--) {
           const mob = monsters[j];
           if (pr.hitIds.has(mob.uid)) continue;
           if (Math.hypot(mob.x + mob.size / 2 - pr.x, mob.y + mob.size / 2 - pr.y) <= pr.radius + mob.size * 0.44) {
             pr.hitIds.add(mob.uid);
-            const pwr = pr.power || (isPhys ? opts.effectiveStats?.atk : opts.effectiveStats?.magic) || 10;
             if (pr.aoe && pr.aoe > 48) {
               vfxList.push({ kind: pr.skill.id === "fire_strike" ? "fire_strike" : "water_ball", x: pr.x, y: pr.y, timer: 0, duration: 0.36 });
-              [...monsters].forEach((m2) => {
-                if (Math.hypot(m2.x + m2.size / 2 - pr.x, m2.y + m2.size / 2 - pr.y) <= pr.aoe)
-                  damageMonster(m2, pwr, isPhys ? m2.def : m2.mdef, pr.skill.multiplier || 1.15, isPhys ? "physical" : "magic", opts, {
-                    knockback: isPhys ? 150 : 160,
-                    knockAngle: pr.angle,
-                    slow: pr.slow,
-                    critChance: isPhys ? 0.22 : 0.12,
-                    color: pr.color,
-                  });
-              });
-            } else {
-              damageMonster(mob, pwr, isPhys ? mob.def : mob.mdef, pr.skill.multiplier || 1.15, isPhys ? "physical" : "magic", opts, {
-                knockback: isPhys ? 140 : 130,
-                knockAngle: pr.angle,
-                slow: pr.slow,
-                critChance: isPhys ? 0.22 : 0.12,
-                color: pr.color,
-              });
             }
             spawnParticles(pr.x, pr.y, 8, pr.coreColor || "#fff", { minSpd: 50, maxSpd: 180, size: 3.5, life: 0.28 });
             if (!pr.pierce) {
@@ -931,9 +924,10 @@ window.GameBattle = (function () {
           o.vy += (dy / dist) * pull * dt;
         }
         if (dist < 28) {
-          if (o.kind === "exp" && opts.onGainExp) opts.onGainExp(o.amount);
-          if (o.kind === "cash" && opts.onGainCash) opts.onGainCash(o.amount);
-          spawnFloatingText(pcx, me.y - 10, o.kind === "cash" ? `+${o.amount} Cash` : `+${o.amount} EXP`, o.color, { scale: 0.92, vy: -44, life: 0.72 });
+          spawnParticles(pcx, pcy, 4, o.color, { minSpd: 30, maxSpd: 110, size: 2.8, life: 0.25 });
+          if (o.amount > 0) {
+            spawnFloatingText(pcx, me.y - 10, o.kind === "gold" ? `+${o.amount} Gold` : `+${o.amount} EXP`, o.color, { scale: 0.92, vy: -44, life: 0.72 });
+          }
           lootOrbs.splice(i, 1);
           continue;
         }

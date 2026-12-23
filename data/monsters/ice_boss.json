@@ -1,0 +1,38 @@
+{
+  "name": "Frost Titan",
+  "palette": {
+    "o": "#0a192f",
+    "d": "#1e3a8a",
+    "m": "#0284c7",
+    "c": "#38bdf8",
+    "l": "#bae6fd",
+    "w": "#ffffff",
+    "p": "#818cf8"
+  },
+  "rows": [
+    "..o........oo........o..",
+    "..olo.....owwo.....olo..",
+    "..olco...owccwo...oclo..",
+    "..oocco.oowllwoo.occoo..",
+    "...occcoooccccoooccco...",
+    "..ooomcccccllcccccmooo..",
+    ".odmmmccccccccccccmmmdo.",
+    "oodmmmcmmmcllcmmmcmmmdoo",
+    "ommmmmcwwcmmmmcwwcmmmmmo",
+    "ommmmocwwcmmmmcwwcommmmo",
+    "odmmmommmmmllmmmmmommmdo",
+    ".odmmommmmccccmmmmommdo.",
+    ".oodm.ommmcwwcmmmo.mdoo.",
+    "..oo..ommmcwwcmmmo..oo..",
+    "......ompmccccmpmo......",
+    ".....odmmmccccmmmmdo....",
+    "....odmmpmccccmpmmdo....",
+    "....odddmmccccmmdddo....",
+    "....oodddmccccmdddoo....",
+    ".....oooddccccddooo.....",
+    ".......ooodccdooo.......",
+    ".........ooccoo.........",
+    "..........oooo..........",
+    "........................"
+  ]
+}
