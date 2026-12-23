@@ -1,0 +1,42 @@
+[
+  {
+    "hop": 0,
+    "armMode": "out",
+    "leftX": 23,
+    "rightX": 33,
+    "leftLift": true,
+    "rightLift": false,
+    "backX": 23,
+    "frontX": 33
+  },
+  {
+    "hop": -2,
+    "armMode": "straight",
+    "leftX": 23,
+    "rightX": 33,
+    "leftLift": false,
+    "rightLift": false,
+    "backX": null,
+    "frontX": null
+  },
+  {
+    "hop": 0,
+    "armMode": "in",
+    "leftX": 23,
+    "rightX": 33,
+    "leftLift": false,
+    "rightLift": true,
+    "backX": 23,
+    "frontX": 33
+  },
+  {
+    "hop": -2,
+    "armMode": "straight",
+    "leftX": 22,
+    "rightX": 34,
+    "leftLift": false,
+    "rightLift": false,
+    "backX": 22,
+    "frontX": 34
+  }
+]

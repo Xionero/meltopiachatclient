@@ -1,0 +1,83 @@
+{
+  "basePalette": {
+    "file": "character/palette"
+  },
+  "body": {
+    "file": "character/body"
+  },
+  "head": {
+    "file": "character/head"
+  },
+  "hair": {
+    "dir": "hair",
+    "ids": [
+      "crew_cut",
+      "spiky_up",
+      "side_sweep",
+      "curtain",
+      "anime_hero",
+      "basic_female",
+      "hime_cut",
+      "curly_bob",
+      "twin_tails",
+      "high_ponytail"
+    ]
+  },
+  "accessoryColors": {
+    "file": "character/accessory_colors"
+  },
+  "outfits": {
+    "dir": "outfits",
+    "ids": [
+      "school_f",
+      "school_m",
+      "penguin_hoodie",
+      "cozy_hoodie",
+      "star_idol",
+      "magic_cape"
+    ]
+  },
+  "walk": {
+    "file": "character/walk_cycle"
+  },
+  "monsters": {
+    "dir": "monsters",
+    "ids": [
+      "slime",
+      "siime2",
+      "siime3"
+    ]
+  },
+  "skillIcons": {
+    "dir": "skills/icons",
+    "ids": [
+      "basic",
+      "fire_strike",
+      "water_ball",
+      "thunder_shock",
+      "heal",
+      "area_heal"
+    ]
+  },
+  "projectiles": {
+    "dir": "skills/projectiles",
+    "ids": [
+      "fire_strike",
+      "water_ball"
+    ]
+  },
+  "weapons": {
+    "dir": "weapons",
+    "ids": [
+      "bamboo_sword",
+      "iron_sword",
+      "seal_sword",
+      "basic_staff",
+      "crimson_staff",
+      "emerald_staff",
+      "wood_bow",
+      "hunter_bow",
+      "star_bow"
+    ]
+  }
+}

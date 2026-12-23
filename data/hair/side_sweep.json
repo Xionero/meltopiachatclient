@@ -1,0 +1,25 @@
+{
+  "format": "32",
+  "back": {},
+  "front": {
+    "1": "12:aaaaaaaa",
+    "2": "10:baaaaaaaaaaa",
+    "3": "9:baahaaaaaaaaab",
+    "4": "8:baaahahaahaaaaab",
+    "5": "7:baaacacchcchcaaafbbb",
+    "6": "6:baaacoahochoahccaffhhb",
+    "7": "6:baachffahaahaaoacffhhhbb",
+    "8": "5:baaaahhhfahaahaahaffhhhhhb",
+    "9": "5:baaaabbbhfahaahaahffhhhhhhb",
+    "10": "5:baaahb..bhfhafahaahfhhbbbb",
+    "11": "5:baaahb...bhhhhffhafhhb",
+    "12": "5:baahhb....bbhbhhhhffhhb",
+    "13": "5:baahb.......b.bbbhffhhb",
+    "14": "5:baafb............bhfhhhb",
+    "15": "5:bafhb.............bfhbhb",
+    "16": "5:bfhb..............bfhbb",
+    "17": "5:bhb...............bhhb",
+    "18": "6:b.................bhb",
+    "19": "25:b"
+  }
+}

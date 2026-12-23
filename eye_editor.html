@@ -1,0 +1,43 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><title>Eye Editor</title>
+<style>body{background:#222;color:#ddd;font:14px system-ui;display:flex;gap:14px;margin:12px;flex-wrap:wrap}#c{width:calc(100vh - 24px);height:calc(100vh - 24px);background:#5a9a50;image-rendering:pixelated;touch-action:none}#t{width:200px}button,select{padding:5px 9px;margin:2px}button.on{outline:3px solid #60a5fa}</style>
+<canvas id="c" width="640" height="640"></canvas><div id="t"><select id="style"></select><br></div>
+<script>
+let SRC="",saved={};
+window.GameData={head:{"0": "............bbbbbbbb............", "1": "..........bbkkkkkkkkbb..........", "2": ".........bkkkeeeeeeekkb.........", "3": "........bkkeeeeeeeeeeekb........", "4": ".......bkkeeeeeeeeeeeeekb.......", "5": "......bkkeeeeeeeeeeeeeeekb......", "6": "......bkkeeeeeeeeeeeeeeekb......", "7": ".....bkkeeeeeeeeeeeeeeeeekb.....", "8": ".....bkkeeeeeeeeeeeeeeeeekb.....", "9": ".....bkkeeeeeeeeeeeeeeeeekb.....", "10": ".....bkkeeeeeeeeeeeeeeeeekb.....", "11": ".....bkkeeeeeeeeeeeeeeeeekb.....", "12": ".....bkkkeeeeeeeeeeeeeeeekb.....", "13": ".....bkbbeeeeeeeeeeeeeeeeb......", "14": "......bepeeeeeeeeeeeeeeeeb......", "15": "......bepeeeeeeeeeeeeeeeeb......", "16": "......beeeeeeeeeeeeeeeeeeb......", "17": ".......bbeeeeeeeeeeeeeeeeb......", "18": ".........kkkeeeeeeeeeeekb.......", "19": ".........bbbkkkkkkkkkkkbb.......", "20": "............bbbbbbbbbbb........."},body:{},basePalette:{}};
+let B,ep,sp;
+let COL;const colors=()=>COL={b:[ep.b,"เส้นดำ"],c:[ep.c,"ตาขาว"],q:[ep.q,"ตาดำเข้ม"],m:[ep.m,"สีตา"],t:[ep.light,"สีตาสว่าง"],r:["#f9a8b8","แก้ม"],u:["#943d46","ปาก"],s:["#e05a70","ปากสว่าง"],n:["#7a3b42","ปากเข้ม"],k:["#2b2f42","ผ้าปิดตา"],g:["#475569","เทา"],".":["","ลบ"],...Object.fromEntries(Object.entries(saved._colors||{}).map(([k,v])=>[k,[v,"สีของคุณ"]]))};
+const ctx=c.getContext("2d"),head=document.createElement("canvas");head.width=head.height=64;
+let grid,cur="b",hist=[];
+function load(name){const x=Object.assign(document.createElement("canvas"),{width:64,height:64}).getContext("2d");
+ new Function(SRC)();window.SpriteBase.drawEyesAndMouth(x,sp,ep,name);
+ grid=Array.from({length:32},(_,y)=>Array.from({length:32},(_,i)=>{const d=x.getImageData(i*2,y*2,1,1).data;if(d[3]<128)return ".";
+ const h="#"+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,"0")).join("");let k=Object.keys(COL).find(k=>COL[k][0].toLowerCase()===h);
+ if(!k){k="0123456789ABCDEFGHIJ".split("").find(c=>!COL[c]);if(!k)return ".";(saved._colors??={})[k]=h;COL[k]=[h,"สีของคุณ"];button(k)}return k}));hist=[];draw()}
+function draw(){ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,640,640);ctx.drawImage(head,0,0,640,640);
+ grid.forEach((r,y)=>r.forEach((ch,x)=>{if(ch!="."){ctx.fillStyle=COL[ch][0];ctx.fillRect(x*20,y*20,20,20)}}));
+ ctx.fillStyle="#0002";for(let i=0;i<32;i++){ctx.fillRect(i*20,0,1,640);ctx.fillRect(0,i*20,640,1)}}
+function paint(e){const q=c.getBoundingClientRect(),x=Math.floor((e.clientX-q.left)*32/q.width),y=Math.floor((e.clientY-q.top)*32/q.height);if(grid[y]?.[x]){grid[y][x]=e.buttons==2?".":cur;saved[style.value]=Object.fromEntries(grid.map((r,i)=>[i,r.join("")]).filter(([,r])=>/[^.]/.test(r)));draw()}}
+c.onpointerdown=e=>{hist.push(JSON.stringify(grid));c.setPointerCapture(e.pointerId);paint(e)};c.onpointermove=e=>e.buttons&&paint(e);c.oncontextmenu=e=>e.preventDefault();
+const btn=(n,f)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>f(b);t.appendChild(b);return b};
+const button=ch=>{const [col,n]=COL[ch];const b=btn(n,b=>{cur=ch;t.querySelectorAll("button").forEach(o=>o.classList.toggle("on",o==b))});b.style.borderLeft="14px solid "+(col||"#888")};
+const save=()=>{const out=SRC.replace(/\/\*EYES\*\/.*?\/\*END\*\//,()=>"/*EYES*/"+JSON.stringify(saved)+"/*END*/");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out]));a.download="base.js";a.click()};
+style.onchange=()=>load(style.value);
+// แสดงตาที่วาดค้างไว้เมื่อสลับแบบ
+const base=load;load=n=>{base(n);if(saved[n]){grid=grid.map((r,y)=>[...(saved[n][y]||".".repeat(32))]);draw()}};
+// อ่าน base.js ของผู้ใช้ แล้วเติมเฉพาะส่วนรองรับตาที่วาดเอง โค้ดอื่นคงเดิม
+function open_(text){
+ if(!text.includes("/*EYES*/")){const re=/function drawEyesAndMouth\(ctx, sp, ep, eyeStyle\) \{/;if(!re.test(text))return alert("ไม่พบ drawEyesAndMouth ในไฟล์นี้");
+  text=text.replace(re,m=>`const CUSTOM_EYES = /*EYES*/{}/*END*/;\n  ${m}\n    const custom = CUSTOM_EYES[eyeStyle];\n    if (custom) {\n      const cols = { ...CUSTOM_EYES._colors, b: ep.b, c: ep.c, q: ep.q, m: ep.m, t: ep.light, r: "#f9a8b8", u: "#943d46", s: "#e05a70", n: "#7a3b42", k: "#2b2f42", g: "#475569" };\n      for (const [y, row] of Object.entries(custom)) [...row].forEach((ch, x) => { if (cols[ch]) block(ctx, x * 2, y * 2, 2, 2, cols[ch]); });\n      return;\n    }`)}
+ else if(!text.includes("...CUSTOM_EYES._colors"))text=text.replace("const cols = {","const cols = { ...CUSTOM_EYES._colors,");
+ SRC=text;new Function(SRC)();B=window.SpriteBase;ep=B.makeEyePal();sp=B.makeSkinPal();
+ saved=JSON.parse(SRC.split("/*EYES*/")[1].split("/*END*/")[0]);
+ t.querySelectorAll("button").forEach(b=>b.remove());colors();Object.keys(COL).forEach(button);
+ btn("ย้อน",()=>{if(hist.length){grid=JSON.parse(hist.pop());saved[style.value]=Object.fromEntries(grid.map((r,i)=>[i,r.join("")]));draw()}});
+ btn("บันทึก base.js",save);
+ head.getContext("2d").clearRect(0,0,64,64);B.drawHeadBase(head.getContext("2d"),sp);
+ style.length=0;for(const n of B.EYE_STYLES)style.add(new Option(n));load("normal")}
+const pick=Object.assign(document.createElement("input"),{type:"file",accept:".js",onchange:async e=>open_(await e.target.files[0].text())});
+t.prepend("เลือก base.js ของคุณ",pick);
+(async()=>{try{const h=await fetch("data/head.json");if(h.ok)window.GameData.head=await h.json()}catch{}
+ try{const r=await fetch("js/sprite/base.js?t="+Date.now());if(r.ok)open_(await r.text())}catch{}})();
+</script></html>

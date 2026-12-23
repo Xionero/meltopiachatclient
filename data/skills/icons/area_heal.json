@@ -1,0 +1,31 @@
+{
+  "palette": {
+    "o": "#0f2e1b",
+    "g": "#f59e0b",
+    "m": "#22c55e",
+    "l": "#86efac",
+    "w": "#ffffff"
+  },
+  "rows": [
+    ".........oo.........",
+    "........owwo........",
+    ".......owllwo.......",
+    ".......ommmmwo......",
+    "o......ommmmwo.....o",
+    "owo....ommmmwo...owo",
+    ".owloooommmmwoooowlo",
+    "..owllmmmmmmmmllllwo",
+    "...owwmmmmmmmmwwwo..",
+    "....owmmmmmmmmwo....",
+    "...owwmmmmmmmmwwwo..",
+    "..owllmmmmmmmmllllwo",
+    ".owloooommmmwoooowlo",
+    "owo....ommmmwo...owo",
+    "o......ommmmwo.....o",
+    ".......ommmmwo......",
+    ".......owllwo.......",
+    "........owwo........",
+    ".........oo.........",
+    "...................."
+  ]
+}
