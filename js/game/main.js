@@ -1,10 +1,10 @@
 // main.js
 
-//const SERVER_URL = "https://meltopiachatproject.onrender.com";
-//const WS_URL = "wss://meltopiachatproject.onrender.com";
+const SERVER_URL = "https://meltopiachatproject.onrender.com";
+const WS_URL = "wss://meltopiachatproject.onrender.com";
 
-const SERVER_URL = "http://127.0.0.1:8080";
-const WS_URL = "ws://127.0.0.1:8080";
+//const SERVER_URL = "http://127.0.0.1:8080";
+//const WS_URL = "ws://127.0.0.1:8080";
 window.IS_MOBILE_UI = matchMedia("(pointer: coarse)").matches || location.search.includes("mobile=1");
 let VIEW_W = 1280;
 window.HUD_INSET = Number(new URLSearchParams(location.search).get("inset") ?? 70);
