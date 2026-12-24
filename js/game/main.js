@@ -1,10 +1,12 @@
 // main.js
 
-const SERVER_URL = "https://meltopiachatproject.onrender.com";
-const WS_URL = "wss://meltopiachatproject.onrender.com";
+//const SERVER_URL = "https://meltopiachatproject.onrender.com";
+//const WS_URL = "wss://meltopiachatproject.onrender.com";
 
-//const SERVER_URL = "http://127.0.0.1:8080";
-//const WS_URL = "ws://127.0.0.1:8080";
+// เปิดในเครื่องตัวเองใช้เซิร์ฟเวอร์ local, เปิดจากเว็บจริงใช้เซิร์ฟเวอร์ออนไลน์
+const IS_LOCAL = ["localhost", "127.0.0.1", ""].includes(location.hostname);
+const SERVER_URL = IS_LOCAL ? "http://127.0.0.1:8080" : "https://meltopiachatproject.onrender.com";
+const WS_URL = SERVER_URL.replace(/^http/, "ws");
 window.IS_MOBILE_UI = matchMedia("(pointer: coarse)").matches || location.search.includes("mobile=1");
 let VIEW_W = 1280;
 window.HUD_INSET = Number(new URLSearchParams(location.search).get("inset") ?? 70);

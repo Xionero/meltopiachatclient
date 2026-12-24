@@ -2,7 +2,14 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RPG World">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>RPG Chat World</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -124,6 +131,9 @@
 
     <div id="authMsg" class="msg"></div>
 
+    <button id="installBtn" type="button" class="action-btn btn-green hidden" style="margin-top:12px">ติดตั้งเป็นแอป (เล่นเต็มจอ)</button>
+    <div id="installHint" style="margin-top:8px;font-size:.8rem;text-align:center;color:#94a3b8"></div>
+
     <div class="auth-footer">
       <span class="status-dot"></span>
       <span>เข้าเกมแล้วออนไลน์ทันที</span>
@@ -141,7 +151,8 @@
       inp.type = inp.type === "password" ? "text" : "password";
     }
   </script>
-  <script src="js/core/boot.js?v=51"></script>
+  <script src="js/core/pwa.js?v=1"></script>
+  <script src="js/core/boot.js?v=52"></script>
   <script src="js/core/mobile.js?v=4"></script>
 </body>
 </html>
