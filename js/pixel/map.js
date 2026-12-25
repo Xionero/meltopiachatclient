@@ -851,8 +851,8 @@ window.PixelMap = (function () {
       pebble: ["#64748b", "#94a3b8"],
       flowers: ["#e0f2fe", "#bae6fd", "#f8fafc"],
     },
-    talad: { ground: ["#3f7d3a", "#4f9443", "#66a94e", "#86bf5e"], path: ["#7c5a36", "#a47a4a", "#c29a66"], trees: ["round"], boulder: "moss", tuft: null, pebble: ["#6b4a2b", "#d6b98c"], flowers: null },
-    ayutthaya: { ground: ["#6b6b2e", "#85803a", "#9d9648", "#b9ad5c"], path: ["#7a3f2a", "#a35d3d", "#c07e58"], trees: ["round"], boulder: "moss", tuft: null, pebble: ["#7a3f2a", "#d9a07c"], flowers: null },
+    talad: { ground: ["#346b31", "#43853c", "#579e47", "#73b556"], path: ["#6b4528", "#9c6c3f", "#c99a64"], trees: ["round"], boulder: "moss", tuft: null, pebble: ["#6b4a2b", "#d6b98c"], flowers: null },
+    ayutthaya: { ground: ["#4f5d2c", "#667336", "#80883f", "#9e9c4c"], path: ["#6e442c", "#9c6a44", "#c79a66"], trees: ["round"], boulder: "moss", tuft: null, pebble: ["#7a3f2a", "#d9a07c"], flowers: null },
     glacier: {
       ground: ["#1e3a5f", "#254e7a", "#3b82a6", "#7dd3fc"],
       path: ["#1e293b", "#33557a", "#5282ad"],
@@ -864,10 +864,10 @@ window.PixelMap = (function () {
     },
   };
 
-   function buildField(c, imgData, GW, GH, mapData) {
+  function buildField(c, imgData, GW, GH, mapData) {
     const themeName = mapData.theme || "grass";
     const theme = THEMES[themeName] || THEMES.grass;
-    const seedMap = { arena: 5511, grass: 9955, forest: 4412, volcano: 6677, snow: 7788, glacier: 8899 };
+    const seedMap = { arena: 5511, grass: 9955, forest: 4412, volcano: 6677, snow: 7788, glacier: 8899, talad: 3141, ayutthaya: 2569 };
     const d = imgData.data,
       rng = mulberry32(seedMap[themeName] || 9955);
     animData = { id: mapData.id, theme: themeName, ripples: [], lights: [], chimneys: [], sparkles: [], fountain: null };
@@ -893,8 +893,6 @@ window.PixelMap = (function () {
     else if (themeName === "volcano") pools.push({ x: 240, y: 220, rx: 52, ry: 30, kind: "lava" }, { x: 560, y: 580, rx: 56, ry: 34, kind: "lava" }, { x: 590, y: 210, rx: 40, ry: 22, kind: "lava" });
     else if (themeName === "snow") pools.push({ x: 200, y: 230, rx: 50, ry: 30, kind: "ice" }, { x: 600, y: 560, rx: 48, ry: 28, kind: "ice" });
     else if (themeName === "glacier") pools.push({ x: 200, y: 400, rx: 52, ry: 32, kind: "ice" }, { x: 600, y: 400, rx: 52, ry: 32, kind: "ice" });
-
-    if (false) {}
     else if (themeName === "talad") pools.push({ x: 200, y: 400, rx: 105, ry: 50, kind: "water" }, { x: 600, y: 400, rx: 105, ry: 50, kind: "water" });
     else if (themeName === "ayutthaya") pools.push({ x: 190, y: 600, rx: 55, ry: 32, kind: "water" }, { x: 620, y: 420, rx: 50, ry: 30, kind: "water" });
 
@@ -958,6 +956,20 @@ window.PixelMap = (function () {
             else if (minD < 1.04) col = "#0284c7";
             else col = themeName === "glacier" ? "#bae6fd" : "#e2e8f0";
             if (minD < 0.82 && h > 0.995) animData.sparkles.push({ x: x * 3, y: y * 3, phase: h * 8 });
+          } else if (themeName === "ayutthaya") {
+            if (minD < 0.66) col = "#0e4c5c";
+            else if (minD < 0.86) col = "#187280";
+            else if (minD < 0.96) col = "#2c9aa6";
+            else if (minD < 1.03) col = "#2d1e18";
+            else col = n2 > 0.5 ? "#d4b27d" : "#b08b57";
+            if (minD < 0.78 && h > 0.995) animData.ripples.push({ x: x * 3, y: y * 3, phase: h * 6 });
+          } else if (themeName === "talad") {
+            if (minD < 0.66) col = "#125c6e";
+            else if (minD < 0.86) col = "#1c8091";
+            else if (minD < 0.96) col = "#35abc0";
+            else if (minD < 1.03) col = "#2b3822";
+            else col = n2 > 0.5 ? "#b58d58" : "#8f6b3e";
+            if (minD < 0.78 && h > 0.995) animData.ripples.push({ x: x * 3, y: y * 3, phase: h * 6 });
           } else {
             if (minD < 0.66) col = "#2682a1";
             else if (minD < 0.88) col = "#38a3c2";
@@ -966,6 +978,22 @@ window.PixelMap = (function () {
             else col = n2 > 0.5 ? "#d8ba88" : "#c7a875";
             if (minD < 0.78 && h > 0.995) animData.ripples.push({ x: x * 3, y: y * 3, phase: h * 6 });
           }
+        } else if (themeName === "ayutthaya" && (isOnRoad(x, y, 22) || Math.hypot((x - 400) / 138, (y - 380) / 120) < 1 || (Math.abs(x - 400) < 18 && y >= 400 && y < 740))) {
+          // ถนนศิลาแลง + ลานวัดวงกลมอยุธยา
+          const row = Math.floor(y / 10),
+            ox = (row & 1) * 7;
+          const lx = (x + ox) % 14,
+            ly = y % 10;
+          if (lx === 0 || ly === 0) col = h > 0.72 ? "#5a7031" : "#5e3c26";
+          else if (lx === 1 || ly === 1) col = "#d9ba86";
+          else col = hash2(Math.floor((x + ox) / 14), row, 88) > 0.55 ? "#c9a46d" : "#b38955";
+          if (h < 0.04) col = "#633a24";
+        } else if (themeName === "talad" && isOnRoad(x, y, 20)) {
+          // ทางเดินไม้ริมคลองตลาดน้ำ
+          if (Math.abs(x - 400) >= 18) col = "#402514";
+          else if (y % 6 === 0) col = "#5c361d";
+          else if (y % 6 === 1) col = "#cc9962";
+          else col = Math.floor(y / 6) % 2 === 0 ? "#9e6b3d" : "#8c5c33";
         } else if (isOnRoad(x, y, 16 + (n2 - 0.5) * 3)) {
           const dr = distToPolyline(x, y, mainRoad);
           col = dr > 13 ? theme.path[0] : n2 > 0.5 ? theme.path[2] : theme.path[1];
@@ -985,14 +1013,14 @@ window.PixelMap = (function () {
     for (let i = 0; i < 240; i++) {
       const fx = 24 + Math.floor(rng() * (GW - 48)),
         fy = 24 + Math.floor(rng() * (GH - 48));
-      if (isOnPool(fx, fy, 12) || isOnRoad(fx, fy, 18)) continue;
+      if (isOnPool(fx, fy, 12) || isOnRoad(fx, fy, 22)) continue;
+      if (themeName === "ayutthaya" && Math.hypot((fx - 400) / 155, (fy - 380) / 135) < 1) continue;
       if (theme.tuft && i < 110) drawGrassTuft(c, fx, fy, theme.tuft[0], theme.tuft[1]);
       else if (i < 160) drawSmallPebble(c, fx, fy, theme.pebble[0], theme.pebble[1]);
       else if (theme.flowers) drawFlowerPatch(c, fx, fy, theme.flowers[i % theme.flowers.length], 700 + i);
     }
 
     if (themeName === "arena") {
-      // เสา 4 มุมลานบอส + คบเพลิงรอบวง + ป้ายทางกลับเมือง
       drawArchPillar(c, 220, 220, "stone", animData.lights);
       drawArchPillar(c, 580, 220, "stone", animData.lights);
       drawArchPillar(c, 220, 580, "stone", animData.lights);
@@ -1003,7 +1031,6 @@ window.PixelMap = (function () {
       drawCampfire(c, 520, 520, animData.lights, animData.chimneys);
       drawSignpost(c, 728, 376);
       [[100, 120], [120, 680], [680, 120], [680, 680]].forEach(([x, y]) => drawCrystalCluster(c, x, y, animData.lights));
-      // ต้นไม้/ผลึกเฉพาะขอบนอกลานบอส กลางลานโล่งไว้สู้บอส!
       [[60, 80], [160, 60], [640, 60], [740, 80], [60, 720], [160, 740], [640, 740], [740, 720], [60, 280], [60, 520], [740, 280], [740, 520]].forEach(([tx, ty], i) => {
         if (isClearOfWarpsAndSpawn(tx, ty, mapData, 54)) registerTree(tx, ty, i % 2 === 0 ? "crystal_tree" : "dead_tree");
       });
@@ -1070,7 +1097,7 @@ window.PixelMap = (function () {
       drawSignpost(c, 444, 720);
     }
 
-    if (window.PixelThai) window.PixelThai.draw(c, themeName, activeObstacles, animData.lights);
+    if (window.PixelThai) window.PixelThai.draw(c, themeName, activeObstacles, animData.lights, animData.sparkles);
 
     const kinds = theme.trees;
     const fieldTrees = [
