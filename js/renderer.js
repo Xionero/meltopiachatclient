@@ -667,7 +667,7 @@ window.GameRenderer = (function () {
       pEquipped = isMe ? st.equipped : p.equipped || {},
       wState = isMe ? st.weaponState : p.ws;
     const wpId = pEquipped.weapon || "",
-      wp = wpId ? (st.weaponCatalog || []).find((w) => w.id === wpId) : null;
+      wp = wpId && !st.mapData?.safe ? (st.weaponCatalog || []).find((w) => w.id === wpId) : null; // ในเมืองเก็บอาวุธ
     const aimAngle = wState ? wState.aimAngle : dirToAngle(p.dir);
     const dirLeft = p.dir === "west" || p.dir === "south-west" || p.dir === "north-west";
     const aimLeft = wState && wp ? Math.cos(aimAngle) < 0 : dirLeft;
@@ -1050,6 +1050,104 @@ window.GameRenderer = (function () {
     ctx.stroke();
     ctx.restore();
   }
+  // ---------- เส้นไกด์เล็งบนมือถือ (ระยะ/รูปทรงต้องตรงกับ doAttack ใน Server/game.go) ----------
+  function drawAimGuide(ctx, world, skill) {
+    const me = world.players.get(world.myKey);
+    if (!me || !world.aimPoint || world.activeModal) return;
+    const x = me.x + world.drawSize / 2,
+      y = me.y + world.drawSize * 0.56,
+      a = Math.atan2(world.aimPoint.y - y, world.aimPoint.x - x);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // เติมพื้นจางๆ แล้วตีเส้นขอบ
+    const area = (color, path) => {
+      ctx.beginPath();
+      path();
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.18;
+      ctx.fill();
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    };
+    // ลำกระสุน: แถบกว้างเท่ากระสุน มีหัวลูกศรที่ปลาย
+    const lane = (color, angle, len, half) => {
+      ctx.save();
+      ctx.rotate(angle);
+      area(color, () => {
+        ctx.moveTo(24, -half);
+        ctx.lineTo(len - half, -half);
+        ctx.lineTo(len, 0);
+        ctx.lineTo(len - half, half);
+        ctx.lineTo(24, half);
+      });
+      ctx.restore();
+    };
+
+    if (skill === "fire_strike") {
+      [-0.2, 0, 0.2].forEach((off) => lane("#fb923c", off, 700, off ? 13 : 18));
+    } else if (skill === "water_ball") {
+      lane("#38bdf8", 0, 810, 20);
+    } else if (skill === "thunder_shock") {
+      area("#facc15", () => ctx.rect(0, -22, 560, 44));
+    } else if (skill === "croc_tail") {
+      area("#fb7185", () => ctx.arc(0, 0, 130, 0, Math.PI * 2));
+    } else if (skill === "flying_knee") {
+      area("#fb7185", () => ctx.arc(0, 0, 170, -Math.PI / 2, Math.PI / 2));
+    } else if (skill === "area_heal") {
+      area("#4ade80", () => ctx.arc(0, 0, 220, 0, Math.PI * 2));
+    } else if (skill === "heal") {
+      area("#4ade80", () => ctx.arc(0, 0, 40, 0, Math.PI * 2));
+    } else {
+      lane("#c084fc", 0, 725, 16);
+    }
+    ctx.restore();
+  }
+  // บอลลูนแชทเหนือหัว
+  const segmenter = window.Intl?.Segmenter ? new Intl.Segmenter("th") : null;
+  function drawChatBubble(ctx, p, drawSize) {
+    if (!p.chat || performance.now() > p.chat.until) return;
+    const size = window.IS_MOBILE_UI ? 20 : 14,
+      lineH = Math.round(size * 1.45);
+    ctx.save();
+    ctx.font = `600 ${size}px Prompt, Segoe UI, sans-serif`;
+    ctx.textAlign = "center";
+    // ตัดบรรทัดทีละตัวอักษร (ภาษาไทยไม่มีเว้นวรรค แต่สระ/วรรณยุกต์ต้องไม่หลุดจากพยัญชนะ)
+    const chars = segmenter ? Array.from(segmenter.segment(p.chat.text), (s) => s.segment) : p.chat.text.match(/\P{M}\p{M}*/gu) || [];
+    const chunks = segmenter ? Array.from(new Intl.Segmenter("th", { granularity: "word" }).segment(p.chat.text), (s) => s.segment) : chars;
+    const lines = [""];
+    const add = (part) => {
+      const n = lines.length - 1;
+      if (lines[n] && ctx.measureText(lines[n] + part).width > 220) lines.push(part);
+      else lines[n] += part;
+    };
+    chunks.forEach((c) => {
+      if (ctx.measureText(c).width <= 220) add(c);
+      else (segmenter ? Array.from(segmenter.segment(c), (s) => s.segment) : [c]).forEach(add);
+    });
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18,
+      h = lines.length * lineH + 8,
+      cx = Math.round(p.x + drawSize / 2),
+      bottom = Math.round(p.y - 18);
+    ctx.fillStyle = "rgba(248,250,252,0.95)";
+    rr(ctx, cx - w / 2, bottom - h, w, h, 8);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, bottom);
+    ctx.lineTo(cx, bottom + 7);
+    ctx.lineTo(cx + 6, bottom);
+    ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.textBaseline = "middle";
+    lines.forEach((l, i) => ctx.fillText(l, cx, bottom - h + 4 + lineH * (i + 0.5)));
+    ctx.restore();
+  }
   function drawFloatingTexts(ctx, floatingTexts) {
     floatingTexts.forEach((ft) => {
       const ratio = clamp(ft.life / ft.maxLife, 0, 1),
@@ -1200,7 +1298,12 @@ window.GameRenderer = (function () {
     drawVfxList(ctx, world.vfxList || []);
     drawParticles(ctx, world.particles);
     drawFloatingTexts(ctx, world.floatingTexts || []);
-    drawAimReticle(ctx, world);
+    world.players.forEach((p) => drawChatBubble(ctx, p, world.drawSize));
+    // มือถือใช้เส้นไกด์ (แสดงเฉพาะตอนกดปุ่มค้าง) ส่วนคอมใช้เป้าเมาส์เหมือนเดิม
+    if (window.getMobileAim) {
+      const skill = window.getMobileAim();
+      if (skill && (!world.mapData?.safe || skill.includes("heal"))) drawAimGuide(ctx, world, skill);
+    } else drawAimReticle(ctx, world);
     ctx.restore();
   }
 

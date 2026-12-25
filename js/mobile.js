@@ -109,6 +109,8 @@
   root.appendChild(dot);
   let aim = null; // ปุ่มที่กำลังเล็งอยู่: { id, x, y, drag }
   let attackId = null, releaseTimer = 0;
+  // ให้ renderer.js รู้ว่ากำลังเล็งสกิลอะไรอยู่ (ตีธรรมดาไม่มีเส้นไกด์)
+  window.getMobileAim = () => aim?.skill || null;
 
   function applyAim() {
     const me = players.get(myKey);
@@ -197,7 +199,7 @@
     return button(right, bottom, 14, {
       down(e) {
         if (!equippedSkills[slot]) return toggleModal("char");
-        aim = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: null };
+        aim = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: null, skill: equippedSkills[slot] };
         applyAim();
       },
       up(e, fire) {
@@ -222,6 +224,9 @@
       activeModal = "npc";
     },
   }, { id: "mcTalk", icon: '<path d="M4 5h16v11H10l-5 4v-4H4zM8 10.5h.01M12 10.5h.01M16 10.5h.01"/>' });
+
+  const chatBtn = button(61, 4, 13, { down() {} }, { id: "mcChat", icon: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>' });
+  chatBtn.addEventListener("click", () => window.openChat()); // ต้องเป็น click คีย์บอร์ดมือถือจึงจะเด้ง
 
   // กันมือถือส่งเมาส์จำลองตามหลังการแตะ (ทำให้ปุ่มบน canvas ทำงานซ้ำ 2 ครั้ง)
   document.getElementById("gameCanvas").addEventListener("touchend", (e) => e.preventDefault(), { passive: false });
@@ -271,6 +276,7 @@
 
     const weapon = equipped.weapon || "bamboo_sword";
     paint(attackBtn, weapon, (c) => window.PixelWeapons.drawWeapon(c, weapon, 14, 14, 52));
+    attackBtn.style.opacity = mapData.safe ? 0.35 : 1;
     const cds = GameBattle.getCooldowns() || {};
     skillBtns.forEach((b, i) => {
       const id = equippedSkills[i + 1], sk = id && GameBattle.getSkillById(id);

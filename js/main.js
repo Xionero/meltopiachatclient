@@ -593,6 +593,7 @@ function getBattleCallbacks() {
   syncAimWorld();
   return {
     session,
+    safe: !!mapData.safe,
     effectiveStats,
     equipped,
     weaponCatalog,
@@ -893,6 +894,11 @@ async function enterGame() {
       session.level = s.level;
       [playerHP, playerMaxHP, playerExp, playerCash, playerGold, effectiveStats] = [s.hp, s.max_hp, s.exp, s.cash, s.gold ?? 0, s.effective_stats];
     } else if (msg.type === "hits") GameBattle.applyHits(msg.hits || []);
+    else if (msg.type === "chat") {
+      const ex = players.get(msg.handle.toLowerCase());
+      if (ex) ex.chat = { text: msg.text, until: performance.now() + 5000 };
+      if (typeof window.addChatHistory === "function") window.addChatHistory(msg.handle, msg.text);
+    }
     else if (msg.type === "pos") Object.assign(players.get(myKey), { x: msg.x, y: msg.y });
     else if (msg.type === "act") {
       const ex = [...players.values()].find((p) => p.pid === msg.pid);

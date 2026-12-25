@@ -478,7 +478,7 @@ window.GameBattle = (function () {
 
   function performBasicAttack(opts) {
     const me = opts.me;
-    if (!me || attackCooldown > 0) return false;
+    if (!me || opts.safe || attackCooldown > 0) return false;
     updateAimAngle(opts);
     opts.send({ type: "attack", skill: "basic", angle: aimAngle });
     const pcx = me.x + opts.drawSize / 2,
@@ -627,6 +627,7 @@ window.GameBattle = (function () {
  function triggerSkill(sk, opts) {
     if (!sk || !opts.me) return false;
     if (sk.id === "basic") return performBasicAttack(opts);
+    if (opts.safe && sk.type !== "heal" && sk.type !== "area_heal") return false; // ในเมืองใช้ได้แค่ฮีล
     if ((cooldowns[sk.id] || 0) > 0) return false;
 
     const me = opts.me,

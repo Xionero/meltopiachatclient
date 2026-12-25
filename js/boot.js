@@ -1,6 +1,6 @@
 // โหลด JSON ทั้งหมดใน data/ เข้า window.GameData ก่อน แล้วค่อยโหลดสคริปต์เกมตามลำดับ
 (async function () {
-  const V = "64";
+  const V = "66";
   const load = async (path) => {
     const res = await fetch(`data/${path}.json?v=${V}`);
     if (!res.ok) throw new Error(`โหลด data/${path}.json ไม่ได้ (${res.status})`);
