@@ -285,6 +285,8 @@ window.GameUI = (function () {
     });
     ctx.restore();
 
+    addHitbox(mx, my, mw, mh, () => actions.toggleModal("worldmap"));
+
     // ป้ายชื่อแมพด้านบนในกรอบ Minimap
     const mapTitle = st.mapData?.name || "";
     if (mapTitle) {
@@ -386,7 +388,7 @@ window.GameUI = (function () {
     }
 
     // 2. Fallback ตัวหนังสือ
-    const info = ({ basic: { bg: "#334155", txt: "⚔", col: "#f8fafc" }, fire_strike: { bg: "#7c2d12", txt: "🔥", col: "#fb923c" }, water_ball: { bg: "#0c4a6e", txt: "💧", col: "#38bdf8" }, thunder_shock: { bg: "#713f12", txt: "⚡", col: "#facc15" }, heal: { bg: "#064e3b", txt: "✚", col: "#4ade80" }, area_heal: { bg: "#14532d", txt: "✦", col: "#86efac" } })[sk.id] || { bg: "#1e293b", txt: "★", col: "#e2e8f0" };
+    const info = ({ croc_tail: { bg: "#14532d", txt: "🌘", col: "#c4b5fd" }, flying_knee: { bg: "#881337", txt: "🌙", col: "#7dd3fc" }, basic: { bg: "#334155", txt: "⚔", col: "#f8fafc" }, fire_strike: { bg: "#7c2d12", txt: "🔥", col: "#fb923c" }, water_ball: { bg: "#0c4a6e", txt: "💧", col: "#38bdf8" }, thunder_shock: { bg: "#713f12", txt: "⚡", col: "#facc15" }, heal: { bg: "#064e3b", txt: "✚", col: "#4ade80" }, area_heal: { bg: "#14532d", txt: "✦", col: "#86efac" } })[sk.id] || { bg: "#1e293b", txt: "★", col: "#e2e8f0" };
     ctx.fillStyle = info.bg; rr(ctx, x, y, size, size, 6); ctx.fill();
     ctx.textAlign = "center"; ctx.font = `${Math.round(size * 0.55)}px Segoe UI, sans-serif`; ctx.fillStyle = info.col; ctx.fillText(info.txt, x + size / 2, y + Math.round(size * 0.7));
   }
@@ -406,18 +408,9 @@ window.GameUI = (function () {
     const cds = st.cooldowns || {}, dash = st.dashState || { remaining: 0, max: 1.15 }, slots = st.equippedSkills || ["basic", null, null];
     const slotW = 72, slotH = 72, gap = 10, pad = 9;
     const barW = 4 * slotW + 3 * gap + pad * 2, barH = slotH + pad * 2;
-    const barX = Math.round((cw - barW) / 2), barY = ch - barH - 32;
+    const barX = Math.round((cw - barW) / 2), barY = ch - barH - 12;
 
     ctx.save();
-    ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.textAlign = "center";
-    const hint = isBow
-      ? "WASD เดิน  •  คลิกซ้าย/Space ยิงธนู (นัดที่ 3 กระจาย 3 ดอก)  •  2-3 สกิล  •  Shift พุ่งหลบ  •  เหยียบวงเวทเพื่อวาป"
-      : isWand
-        ? "WASD เดิน  •  คลิกซ้าย/Space ยิงเวทระยะไกล  •  2-3 สกิล  •  Shift พุ่งหลบ  •  เหยียบวงเวทเพื่อวาป"
-        : "WASD เดิน  •  คลิกซ้าย/Space ฟันคอมโบ  •  2-3 สกิล  •  Shift พุ่งหลบ  •  เหยียบวงเวทเพื่อวาป";
-    ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 3; ctx.strokeText(hint, cw / 2, ch - 14);
-    ctx.fillStyle = "rgba(226,232,240,0.88)"; ctx.fillText(hint, cw / 2, ch - 14);
-
     ctx.fillStyle = "rgba(10,15,28,0.84)"; rr(ctx, barX, barY, barW, barH, 16); ctx.fill();
     ctx.strokeStyle = "rgba(148,163,184,0.30)"; ctx.lineWidth = 1.5; ctx.stroke();
 
@@ -583,9 +576,10 @@ window.GameUI = (function () {
       });
       ctx.restore();
     } else if (tab === "skills") {
-      const eqSkills = st.equippedSkills || ["basic", null, null], slotW = Math.floor((rw - 16) / 3), slotH = 50, slotY = ry + 44;
-      eqSkills.forEach((skId, idx) => {
-        const sx = rx + idx * (slotW + 8), sk = skId ? window.GameBattle.getSkillById(skId) : null, isFixed = idx === 0, sel = !isFixed && st.targetSkillSlot === idx;
+      const eqSkills = st.equippedSkills || ["basic", null, null], slotW = Math.floor((rw - 8) / 2), slotH = 50, slotY = ry + 44;
+      eqSkills.slice(1).forEach((skId, n) => {
+        const idx = n + 1;
+        const sx = rx + n * (slotW + 8), sk = skId ? window.GameBattle.getSkillById(skId) : null, isFixed = idx === 0, sel = !isFixed && st.targetSkillSlot === idx;
         ctx.fillStyle = sel ? "rgba(30,58,95,0.9)" : "#0f172a"; rr(ctx, sx, slotY, slotW, slotH, 9); ctx.fill();
         ctx.strokeStyle = isFixed ? "#334155" : sel ? "#facc15" : "#334155"; ctx.lineWidth = sel ? 2 : 1.5; ctx.stroke();
         if (sk) drawSkillIcon(ctx, st, sk, sx + 8, slotY + 9, 32);
@@ -594,7 +588,7 @@ window.GameUI = (function () {
         ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = sk ? "#f8fafc" : "#475569"; ctx.fillText(sk ? sk.name : "ว่าง", sx + 46, slotY + 36, slotW - 52);
         if (!isFixed) addHitbox(sx, slotY, slotW, slotH, () => actions.selectSkillSlot(idx));
       });
-      const list = st.skillDefs || [], cols = 2, gap = 10, cardW = (rw - gap - 8) / cols, cardH = 68, gridY = slotY + 58, viewH = (my + mh - 44) - gridY;
+      const list = (st.skillDefs || []).filter((s) => s.id !== "basic"), cols = 2, gap = 10, cardW = (rw - gap - 8) / cols, cardH = 68, gridY = slotY + 58, viewH = (my + mh - 44) - gridY;
       maxScrollY = Math.max(0, Math.ceil(list.length / cols) * (cardH + gap) - viewH + 10); modalScrollY = clamp(modalScrollY, 0, maxScrollY); listClipRect = { x: rx, y: gridY, w: rw, h: viewH };
       ctx.save(); ctx.beginPath(); ctx.rect(rx, gridY, rw, viewH); ctx.clip();
       list.forEach((sk, idx) => {
@@ -821,6 +815,51 @@ window.GameUI = (function () {
     ctx.restore();
   }
 
+  // แผนที่โลก: [ชื่อ, คอลัมน์, แถว, สี, มอนสเตอร์] — ตำแหน่งตามทิศของจุดวาปใน maps.json
+  const WORLD = {
+    glacier: ["ยอดเขาน้ำแข็ง", 1, 0, "#1d5f8a", "Frost Cube, Crystal Bat, บอส"],
+    snowfield: ["ทุ่งหิมะ", 1, 1, "#64748b", "Frost Cube, Snow Bunny"],
+    boss_arena: ["ลานบอส", 0, 2, "#4c3a78", "King Slime"],
+    town: ["เมือง", 1, 2, "#8a6a32", "เขตปลอดภัย"],
+    online_field: ["ทุ่งหญ้า", 2, 2, "#3f7d3a", "Blue / Green Slime"],
+    forest: ["ป่า", 3, 2, "#23573c", "Green Slime, Red Shroom"],
+    volcano: ["ภูเขาไฟ", 4, 2, "#8a2f22", "Lava Slime, Flame Spirit, บอส"],
+    floating_market: ["ตลาดน้ำ", 1, 3, "#1f6f8b", "กระสือ, กระหัง"],
+    ayutthaya: ["กรุงเก่าอยุธยา", 1, 4, "#8a4b32", "ผีตาโขน, พญานาคน้อย, บอส"],
+  };
+  const WORLD_LINKS = [["glacier", "snowfield"], ["snowfield", "town"], ["boss_arena", "town"], ["town", "online_field"], ["online_field", "forest"], ["forest", "volcano"], ["town", "floating_market"], ["floating_market", "ayutthaya"]];
+
+  const worldImg = new Image(); // รูปแผนที่โลกที่ทำไว้ล่วงหน้า (ช่องละ 200px)
+  worldImg.src = "img/worldmap.png";
+
+  function drawWorldMap(ctx, canvas, st, actions) {
+    const cw = canvas.logicalWidth || canvas.width, ch = canvas.logicalHeight || canvas.height;
+    const cell = Math.min((cw - 24) / 5, (ch - 64) / 5);
+    const pw = cell * 5 + 16, ph = cell * 5 + 48, px = (cw - pw) / 2, py = (ch - ph) / 2;
+    const close = () => actions.toggleModal("worldmap");
+    addHitbox(0, 0, cw, ch, close);
+    addHitbox(px, py, pw, ph, () => {});
+    ctx.save();
+    ctx.fillStyle = "rgba(2,6,23,0.6)"; ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = "rgba(15,23,42,0.97)"; rr(ctx, px, py, pw, ph, 14); ctx.fill();
+    ctx.textAlign = "center"; ctx.fillStyle = "#f8fafc"; ctx.font = "bold 15px Segoe UI, sans-serif";
+    ctx.fillText("แผนที่โลก  [M / Esc ปิด]", cw / 2, py + 24);
+    const pos = (id) => ({ x: px + 8 + WORLD[id][1] * cell + cell / 2, y: py + 36 + WORLD[id][2] * cell + cell / 2 });
+    if (worldImg.complete && worldImg.naturalWidth) ctx.drawImage(worldImg, px + 8, py + 36, cell * 5, cell * 5);
+    else ctx.fillText("กำลังโหลด…", cw / 2, py + ph / 2);
+    if (WORLD[st.mapData?.id]) {
+      const p = pos(st.mapData.id), s = cell * 0.9, x = p.x - s / 2, y = p.y - s / 2;
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; rr(ctx, x, y, s, s, 9); ctx.stroke();
+      const me = st.players && [...st.players.values()].find((q) => q.handle.toLowerCase() === st.myKey);
+      if (me) {
+        ctx.fillStyle = "#4ade80"; ctx.beginPath();
+        ctx.arc(x + ((me.x + st.drawSize / 2) / st.mapData.width) * s, y + ((me.y + st.drawSize / 2) / st.mapData.height) * s, 5, 0, Math.PI * 2);
+        ctx.fill(); ctx.strokeStyle = "#0a0f1c"; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function renderOverlay(ctx, canvas, st, actions) {
     hitboxes = [];
     drawLowHpVignette(ctx, canvas, st);
@@ -832,10 +871,17 @@ window.GameUI = (function () {
     drawComboBadge(ctx, frame, st);
     ctx.restore();
     hitboxes.slice(hudStart).forEach(h => { h.x += off; });
+    const HS = 0.72, hx = (canvas.logicalWidth || canvas.width) / 2, hy = canvas.logicalHeight || canvas.height, barStart = hitboxes.length;
+    ctx.save(); ctx.translate(hx, hy); ctx.scale(HS, HS); ctx.translate(-hx, -hy);
+    const realPointer = pointer;
+    if (pointer) pointer = { x: hx + (pointer.x - hx) / HS, y: hy + (pointer.y - hy) / HS }; // ให้ hover ตรงกับปุ่มที่ย่อ
     drawActionHotbar(ctx, canvas, st, actions);
+    pointer = realPointer; ctx.restore();
+    hitboxes.slice(barStart).forEach(h => { h.x = hx + (h.x - hx) * HS; h.y = hy + (h.y - hy) * HS; h.w *= HS; h.h *= HS; });
     if (st.activeModal === "char") drawCharModal(ctx, canvas, st, actions);
     else if (st.activeModal === "settings") drawSettingsModal(ctx, canvas, st, actions);
     else if (st.activeModal === "npc") drawNpcModal(ctx, canvas, st, actions);
+    else if (st.activeModal === "worldmap") drawWorldMap(ctx, canvas, st, actions);
   }
 
   return { bindCanvasEvents, renderOverlay };

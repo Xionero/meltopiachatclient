@@ -12,7 +12,7 @@
     );
     const data = { ...character, ...skills, hair, outfits, monsters, weapons };
     window.GameData = data;
-    for (const name of ["sprite/base","sprite/hair","sprite/clothes","sprite/chibi","pixel/weapons","pixel/monsters","pixel/skills","pixel/map","render/renderer","ui/ui_canvas","game/battle","game/net","game/main"]) {
+    for (const name of ["sprite/base","sprite/hair","sprite/clothes","sprite/chibi","pixel/weapons","pixel/monsters","pixel/skills","pixel/thai","pixel/map","render/renderer","ui/ui_canvas","game/battle","game/net","game/main"]) {
       const el = document.createElement("script");
       el.src = `js/${name}.js?v=${V}`;
       el.async = false;

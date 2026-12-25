@@ -881,22 +881,40 @@ window.GameRenderer = (function () {
         ctx.fillText("+", cx - 22, cy - t * 34);
         ctx.fillText("+", cx + 22, cy - 12 - t * 28);
       } else if (v.kind === "thunder_shock") {
-        ctx.strokeStyle = "#fef08a";
-        ctx.lineWidth = 7;
+        const base = ctx.getTransform();
+        ctx.translate(cx, cy);
+        ctx.rotate(v.angle || 0);
         ctx.shadowColor = "#facc15";
         ctx.shadowBlur = 18;
+        [["#facc15", 14], ["#fffbeb", 5]].forEach(([col, w]) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w * (1 - t * 0.7);
+          ctx.beginPath();
+          ctx.moveTo(20, 0);
+          for (let d = 50; d < 560; d += 30) ctx.lineTo(d, d % 60 === 50 ? 4 : -4);
+          ctx.lineTo(560, 0);
+          ctx.stroke();
+        });
+        ctx.setTransform(base);
+      } else if (v.kind === "croc_tail") {
+        const r = 130 * Math.min(1, 0.5 + t);
+        [["#7c3aed", 16], ["#fde68a", 5]].forEach(([col, w]) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w * (1 - t) + 1;
+          [0, Math.PI].forEach((o) => {
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, t * 7 + o, t * 7 + o + 2.7);
+            ctx.stroke();
+          });
+        });
+      } else if (v.kind === "flying_knee") {
+        const a = v.angle || 0, r = 170 * Math.min(1, 0.6 + t);
+        const sweep = Math.min(1, t * 3);
+        ctx.fillStyle = `rgba(125,211,252,${0.8 * (1 - t)})`;
         ctx.beginPath();
-        ctx.moveTo(cx - 14, cy - 180);
-        ctx.lineTo(cx + 12, cy - 110);
-        ctx.lineTo(cx - 10, cy - 82);
-        ctx.lineTo(cx + 8, cy - 28);
-        ctx.lineTo(cx - 2, cy + 8);
-        ctx.stroke();
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 6, 18 + t * 88, (18 + t * 88) * 0.42, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(cx, cy, r, a - Math.PI / 2, a - Math.PI / 2 + Math.PI * sweep);
+        ctx.arc(cx - Math.cos(a) * 30, cy - Math.sin(a) * 30, r - 10, a - Math.PI / 2 + Math.PI * sweep, a - Math.PI / 2, true);
+        ctx.fill();
       } else if (v.kind === "fire_strike") {
         ctx.fillStyle = "rgba(251,146,60,0.45)";
         ctx.beginPath();

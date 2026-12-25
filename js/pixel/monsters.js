@@ -1,13 +1,13 @@
 // pixel_monsters.js
 
 window.PixelMonsters = (function () {
-  const GRID = 24;
   const cache = new Map();
 
   const CUBE_DEFS = window.GameData.monsters;
 
   function buildCanvas(id) {
     const def = CUBE_DEFS[id] || CUBE_DEFS.slime;
+    const GRID = def.rows.length; // รองรับทั้ง 24x24 และ 48x48
     const cv = document.createElement("canvas");
     cv.width = GRID;
     cv.height = GRID;
@@ -84,5 +84,5 @@ window.PixelMonsters = (function () {
   }
 
 
-  return { getCanvas, drawMonster, has, GRID };
+  return { getCanvas, drawMonster, has };
 })();

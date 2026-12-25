@@ -1,7 +1,7 @@
 // battle.js
 
 window.GameBattle = (function () {
-  const SKILL_COOLDOWNS = { basic: 0, fire_strike: 3.2, water_ball: 2.4, thunder_shock: 4.2, heal: 5.5, area_heal: 8.0 };
+  const SKILL_COOLDOWNS = { basic: 0, fire_strike: 3.2, water_ball: 2.4, thunder_shock: 4.2, heal: 5.5, area_heal: 8.0, croc_tail: 3.5, flying_knee: 3 };
 
   let skillDefs = [],
     monsterDefs = [];
@@ -442,7 +442,9 @@ window.GameBattle = (function () {
     Object.assign(w, { staffRecoil: 0.9, chargeGlow: 1.2, castCircleTimer: 0.55, castCircleColor: color });
     const sk = skillDefs.find((s) => s.id === id) || { id };
     if (id === "heal" || id === "area_heal") vfxList.push({ kind: id, x: pcx, y: pcy, timer: 0, duration: id === "heal" ? 0.55 : 0.72 });
-    else if (id === "thunder_shock") vfxList.push({ kind: id, x: msg.tx, y: msg.ty, timer: 0, duration: 0.45 });
+    else if (id === "thunder_shock") vfxList.push({ kind: id, x: pcx, y: pcy, angle: a, timer: 0, duration: 0.45 });
+    else if (id === "croc_tail") vfxList.push({ kind: id, x: pcx, y: pcy, timer: 0, duration: 0.4 });
+    else if (id === "flying_knee") vfxList.push({ kind: id, x: pcx, y: pcy, angle: a, timer: 0, duration: 0.35 });
     else if (id === "fire_strike") [-0.2, 0, 0.2].forEach((o, i) => shoot(a + o, 520, { skill: sk, color, coreColor: "#fef08a", radius: i === 1 ? 18 : 13, homing: i === 1 }));
     else if (id === "water_ball") shoot(a, 560, { skill: sk, color, coreColor: "#e0f2fe", radius: 20, pierce: true });
     else shoot(a, 520, { skill: sk, color, coreColor: "#fff", radius: 16, homing: true });
@@ -709,20 +711,21 @@ window.GameBattle = (function () {
       castCircleTimer = 0.55;
       castCircleColor = "#facc15";
       playSfx("magic", opts.isMuted, opts.volSfx);
-      const tx = opts.aimPoint ? opts.aimPoint.x : pcx + Math.cos(aimAngle) * 160;
-      const ty = opts.aimPoint ? opts.aimPoint.y : pcy + Math.sin(aimAngle) * 160;
-      const strikes = [{ x: tx, y: ty }];
-      [...monsters]
-        .sort((a, b) => Math.hypot(a.x + a.size / 2 - tx, a.y + a.size / 2 - ty) - Math.hypot(b.x + b.size / 2 - tx, b.y + b.size / 2 - ty))
-        .slice(0, 2)
-        .forEach((m) => {
-          if (Math.hypot(m.x + m.size / 2 - tx, m.y + m.size / 2 - ty) <= 230) strikes.push({ x: m.x + m.size / 2, y: m.y + m.size / 2 });
-        });
-      strikes.forEach((pt) => {
-        vfxList.push({ kind: "thunder_shock", x: pt.x, y: pt.y, timer: 0, duration: 0.45 });
-        spawnParticles(pt.x, pt.y, 14, "#fef08a", { minSpd: 90, maxSpd: 260, size: 4, life: 0.35 });
-      });
+      vfxList.push({ kind: "thunder_shock", x: pcx, y: pcy, angle: aimAngle, timer: 0, duration: 0.45 });
+      for (let d = 60; d <= 560; d += 100) spawnParticles(pcx + Math.cos(aimAngle) * d, pcy + Math.sin(aimAngle) * d, 5, "#fef08a", { minSpd: 60, maxSpd: 180, size: 4, life: 0.3 });
       addShake(9);
+      return true;
+    }
+    if (sk.id === "croc_tail") {
+      playSfx("magic", opts.isMuted, opts.volSfx);
+      vfxList.push({ kind: "croc_tail", x: pcx, y: pcy, timer: 0, duration: 0.4 });
+      addShake(7);
+      return true;
+    }
+    if (sk.id === "flying_knee") {
+      playSfx("magic", opts.isMuted, opts.volSfx);
+      vfxList.push({ kind: "flying_knee", x: pcx, y: pcy, angle: aimAngle, timer: 0, duration: 0.35 });
+      addShake(8);
       return true;
     }
     castCircleTimer = 0.4;

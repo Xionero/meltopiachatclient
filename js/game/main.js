@@ -743,6 +743,10 @@ window.addEventListener("keydown", (e) => {
     toggleModal("char");
     return;
   }
+  if (k === "m" && !e.repeat) {
+    toggleModal("worldmap");
+    return;
+  }
   if (k === "o" && !e.repeat) {
     toggleModal("settings");
     return;

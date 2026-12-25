@@ -10,6 +10,8 @@ window.PixelMap = (function () {
     volcano: "ภูเขาไฟ",
     snowfield: "ทุ่งหิมะ",
     glacier: "ยอดเขาน้ำแข็ง",
+    floating_market: "ตลาดน้ำ",
+    ayutthaya: "กรุงเก่าอยุธยา",
   };
   let activeObstacles = null;
   let activeNpcs = [];
@@ -849,6 +851,8 @@ window.PixelMap = (function () {
       pebble: ["#64748b", "#94a3b8"],
       flowers: ["#e0f2fe", "#bae6fd", "#f8fafc"],
     },
+    talad: { ground: ["#3f7d3a", "#4f9443", "#66a94e", "#86bf5e"], path: ["#7c5a36", "#a47a4a", "#c29a66"], trees: ["round"], boulder: "moss", tuft: null, pebble: ["#6b4a2b", "#d6b98c"], flowers: null },
+    ayutthaya: { ground: ["#6b6b2e", "#85803a", "#9d9648", "#b9ad5c"], path: ["#7a3f2a", "#a35d3d", "#c07e58"], trees: ["round"], boulder: "moss", tuft: null, pebble: ["#7a3f2a", "#d9a07c"], flowers: null },
     glacier: {
       ground: ["#1e3a5f", "#254e7a", "#3b82a6", "#7dd3fc"],
       path: ["#1e293b", "#33557a", "#5282ad"],
@@ -889,6 +893,10 @@ window.PixelMap = (function () {
     else if (themeName === "volcano") pools.push({ x: 240, y: 220, rx: 52, ry: 30, kind: "lava" }, { x: 560, y: 580, rx: 56, ry: 34, kind: "lava" }, { x: 590, y: 210, rx: 40, ry: 22, kind: "lava" });
     else if (themeName === "snow") pools.push({ x: 200, y: 230, rx: 50, ry: 30, kind: "ice" }, { x: 600, y: 560, rx: 48, ry: 28, kind: "ice" });
     else if (themeName === "glacier") pools.push({ x: 200, y: 400, rx: 52, ry: 32, kind: "ice" }, { x: 600, y: 400, rx: 52, ry: 32, kind: "ice" });
+
+    if (false) {}
+    else if (themeName === "talad") pools.push({ x: 200, y: 400, rx: 105, ry: 50, kind: "water" }, { x: 600, y: 400, rx: 105, ry: 50, kind: "water" });
+    else if (themeName === "ayutthaya") pools.push({ x: 190, y: 600, rx: 55, ry: 32, kind: "water" }, { x: 620, y: 420, rx: 50, ry: 30, kind: "water" });
 
     pools.forEach((p) => {
       activeObstacles.ellipses.push({ x: p.x, y: p.y, rx: p.rx - 4, ry: p.ry - 4 });
@@ -1062,6 +1070,8 @@ window.PixelMap = (function () {
       drawSignpost(c, 444, 720);
     }
 
+    if (window.PixelThai) window.PixelThai.draw(c, themeName, activeObstacles, animData.lights);
+
     const kinds = theme.trees;
     const fieldTrees = [
       [48, 72], [136, 56], [244, 62], [326, 58], [478, 60], [568, 56], [666, 62], [750, 74],
@@ -1075,6 +1085,7 @@ window.PixelMap = (function () {
       [120, 650], [680, 650], [120, 240], [680, 240],
     ];
     fieldTrees.forEach(([fx, fy], i) => {
+      if (themeName === "talad" || themeName === "ayutthaya") return; // ใช้ต้นมะพร้าวแทน
       const tx = Math.round((fx * GW) / 800),
         ty = Math.round((fy * GH) / 800);
       if (isOnPool(tx, ty, 20) || isOnRoad(tx, ty, 32) || !isClearOfWarpsAndSpawn(tx, ty, mapData, 54)) return;
@@ -1139,7 +1150,7 @@ window.PixelMap = (function () {
     const mw = (mapData?.width || 2400) * sx,
       mh = (mapData?.height || 2400) * sy;
     if (!hasMapCanvas) {
-      const bg = { town: "#539447", arena: "#28223d", grass: "#539447", forest: "#2d6144", volcano: "#3a2a2b", snow: "#dbeafe", glacier: "#254e7a" }[mapData?.theme || "grass"] || "#539447";
+      const bg = { town: "#539447", arena: "#28223d", grass: "#539447", forest: "#2d6144", volcano: "#3a2a2b", snow: "#dbeafe", glacier: "#254e7a", talad: "#4f9443", ayutthaya: "#85803a" }[mapData?.theme || "grass"] || "#539447";
       ctx.fillStyle = bg;
       ctx.fillRect(ox, oy, mw, mh);
     }
