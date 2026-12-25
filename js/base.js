@@ -1,4 +1,4 @@
-// sprite_base.js — Pure Bald Head + 12 Face Styles on Crisp 32x32 Pixel Grid
+// sprite_base.js — Pure Bald Head + 12 Face Styles on Crisp Native 64x64 Pixel Grid
 window.SpriteBase = (function () {
   const SIZE = 64;
   const OUTLINE = "#110c1b";
@@ -69,28 +69,41 @@ window.SpriteBase = (function () {
   function px(ctx, x, y, col) { if (!col) return; ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
   function block(ctx, x, y, w, h, col) { if (!col || w <= 0 || h <= 0) return; ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
 
-  const BALD_32 = window.GameData.head;
+  const BALD_64 = window.GameData.head;
 
   function drawHeadBase(ctx, sp) {
-    for (const [yStr, row] of Object.entries(BALD_32)) {
-      const y = Number(yStr) * 2;
+    // Native 64x64 head (already upscaled) — 1px crisp
+    for (const [yStr, row] of Object.entries(BALD_64)) {
+      const y = Number(yStr);
       for (let x = 0; x < row.length; x++) {
         const ch = row[x]; if (!ch || ch === ".") continue;
-        block(ctx, x * 2, y, 2, 2, ch === "b" ? OUTLINE : (ch === "l" ? sp.light : (ch === "j" ? sp.j : ch === "p" ? sp.p : ch === "k" ? shiftRgb(sp.e, -18, -48, -37) : sp.e)));
+        px(ctx, x, y, ch === "b" ? OUTLINE : (ch === "l" ? sp.light : (ch === "j" ? sp.j : ch === "p" ? sp.p : ch === "k" ? shiftRgb(sp.e, -18, -48, -37) : sp.e)));
       }
     }
   }
 
-  // ===== วาดตาทั้งหมดบนกริด 32x32 แท้ (1 ช่อง = 2x2 บน 64x64) เข้ากับผมและชุด 100%! =====
+  // ===== วาดตา Native 64x64 (upscale จาก pattern 32 + procedural) ให้แมทช์หัว/ผม/ชุด =====
   const CUSTOM_EYES = /*EYES*/{"normal":{"13":"............bbbb.....bb.........","14":"...........bbbbbb...bbbb........","15":"............ccqqc...cqqc........","16":"............cmmmc...cmmc........","17":"............ctttc...cttc........","19":"..................uu............"},"sparkle":{"13":"............bbbb.....bb.........","14":"...........bbbbbb...bbbb........","15":"............ccqqc...cqqc........","16":"............cmcmc...ccmc........","17":"............ctttc...cttc........","18":".........rr...........rr........","19":".................sss............"},"cool":{"14":"............bbbb.....bb.........","15":"...........bbbbbb...bbbb........","16":"............ccqqc...cqqc........","17":"............cmmmc...cmmc........","19":"..................uu............"},"cat":{"13":"............bbbb.....bb.........","14":"...........bbbbbb...bbbb........","15":"............ccqqc...cqqc........","16":"............cmmmc...cmmc........","17":"............ctttc...cttc........","18":"..................u.............","19":".................u.u............"},"blush":{"13":".............bbb.....bb.........","14":"............bbbbb...bbbb........","15":"...........bccqqc...cqqc........","16":"............cmmmc...cmmc........","17":"............ctttc...cttc........","18":".........rrr.........rrr........","19":"..................uu............"},"smirk":{"14":"............bbb.......bb........","15":"............ccqqc...cqqc........","16":"............cmmmc...cmmc........","17":"............ctttc...cttc........","18":"...................u............","19":".................uu............."},"wink":{"13":"............bbbb................","14":"...........bbbbbb...............","15":"............ccqqc....bb.........","16":"............cmmmc...bbbb........","17":"............ctttc...............","18":".........rr...........rr........","19":".................sss............"},"sleepy":{"15":"............bbbb.....bb.........","16":"...........bbbbbb...bbbb........","17":".............mqm.....mm.........","19":"..................uu............"},"eyepatch":{"12":".................b..............","13":"................b...............","14":"...........bbbbb.....bb.........","15":"...........bgkkb....bbbb........","16":".........bbbkkkb....cqqc........","17":"...........bbbbb....cmmc........","19":"..................uu............"},"star":{"13":"............bbbb.....bb.........","14":"...........bbbbbb...bbbb........","15":"............ccqqc...cqqc........","16":"............cmcmc...ccmc........","17":"............ctttc...cttc........","18":"..................ss............","19":"..................ss............"},"determined":{"13":".............b.........b........","14":"............bbb.......bb........","15":"............ccqqc...cqqc........","16":"............cmmmc...cmmc........","17":"............ctttc...cttc........","19":".................nnn............"}}/*END*/;
 
   function drawEyesAndMouth(ctx, sp, ep, eyeStyle) {
     const custom = CUSTOM_EYES[eyeStyle]; // ตาที่วาดเองจาก eye_editor.html
     if (custom) {
+      // Upscale 32-eye patterns to crisp 64 (nearest) so everything matches native 64
       const cols = { ...CUSTOM_EYES._colors, b: ep.b, c: ep.c, q: ep.q, m: ep.m, t: ep.light, r: "#f9a8b8", u: "#943d46", s: "#e05a70", n: "#7a3b42", k: "#2b2f42", g: "#475569" };
-      for (const [y, row] of Object.entries(custom)) [...row].forEach((ch, x) => { if (cols[ch]) block(ctx, x * 2, y * 2, 2, 2, cols[ch]); });
+      for (const [yStr, row] of Object.entries(custom)) {
+        const y = Number(yStr);
+        for (let x = 0; x < row.length; x++) {
+          const ch = row[x]; if (!ch || !cols[ch]) continue;
+          // 2x2 block still, but we can refine later; position matches upscaled head
+          px(ctx, x * 2, y * 2, cols[ch]);
+          px(ctx, x * 2 + 1, y * 2, cols[ch]);
+          px(ctx, x * 2, y * 2 + 1, cols[ch]);
+          px(ctx, x * 2 + 1, y * 2 + 1, cols[ch]);
+        }
+      }
       return;
     }
+    // Native 64 helpers (coords are 32-logical * 2)
     const p32 = (x, y, w, h, col) => block(ctx, x * 2, y * 2, w * 2, h * 2, col);
 
     // ตาซ้าย: x=12..16 (กว้าง 5), ช่องว่างจมูก: x=17..19 (ปาก x=18..19), ตาขวา: x=20..23 (กว้าง 4, เหลือ x=24 ผิว, x=25 ขอบหน้า!)

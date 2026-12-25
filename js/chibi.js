@@ -3,7 +3,7 @@ window.ChibiSprite = (function () {
   const frameCache = new Map();
   const M = 32; // ขอบเผื่อรอบเฟรม 64x64 ให้ผมที่ล้นออกไปไม่โดนตัด
 
-  function renderFrameCanvas(eq, isMoving, walkFrame) {
+  function renderFrameCanvas(eq, isMoving, walkFrame, dir) {
     const Base = window.SpriteBase;
     const Hair = window.SpriteHair;
     const Clothes = window.SpriteClothes;
@@ -16,7 +16,7 @@ window.ChibiSprite = (function () {
     const skinCol = eq.skin_color || "#ffe7d5";
 
     const wf = isMoving ? (walkFrame % Clothes.WALK_STEPS.length) : 0;
-    const key = [hairId, hairCol, clothesId, eyeStyle, eyeCol, skinCol, isMoving ? 1 : 0, wf].join("|");
+    const key = [hairId, hairCol, clothesId, eyeStyle, eyeCol, skinCol, isMoving ? 1 : 0, wf, dir === "north" || dir === "south" ? 1 : 0].join("|");
     if (frameCache.has(key)) return frameCache.get(key);
     if (frameCache.size > 260) frameCache.delete(frameCache.keys().next().value);
 
@@ -31,19 +31,24 @@ window.ChibiSprite = (function () {
     const sp = Base.makeSkinPal(skinCol);
     const ep = Base.makeEyePal(eyeCol);
     const step = isMoving
-      ? Clothes.WALK_STEPS[wf]
-      : { hop: 0, armMode: "straight", backX: null, frontX: null };
-    const isNeutral = !isMoving || step.backX === null;
+      ? Clothes.getWalkStep(wf, dir)
+      : { hop: 0, armSwing: 0 };
 
     // 1. ผมหลัง -> 2. ผ้าคลุม -> 3. ขา -> 4. ลำตัว -> 5. แขน -> 6. หัวกลมมีหู (เหมือนใน hair_editor 100%) -> 7. ผมหน้า -> 8. ตา
+    ctx.save();
+    ctx.translate(0, step.hop);
     Hair.drawBack(ctx, hairId, hp);
     Clothes.drawBack(ctx, clothesId);
+    ctx.restore();
     Clothes.drawLegs(ctx, clothesId, sp, step, isMoving);
-    Clothes.drawTorso(ctx, clothesId, sp, isNeutral);
-    Clothes.drawArms(ctx, clothesId, sp, step.armMode, isNeutral);
+    ctx.save();
+    ctx.translate(0, step.hop); // เด้งเฉพาะช่วงบน เท้าติดพื้น
+    Clothes.drawTorso(ctx, clothesId, sp);
+    Clothes.drawArms(ctx, clothesId, sp, step.armSwing);
     Base.drawHeadBase(ctx, sp);
     Hair.drawFront(ctx, hairId, hp);
     Base.drawEyesAndMouth(ctx, sp, ep, eyeStyle);
+    ctx.restore();
 
     frameCache.set(key, cv);
     return cv;
@@ -58,11 +63,9 @@ window.ChibiSprite = (function () {
     const flipLeft = !!opts.flipLeft;
 
     const hopScale = dh / Base.SIZE;
-    const hopPx = isMoving
-      ? Math.round(Clothes.WALK_STEPS[walkFrame].hop * hopScale)
-      : (opts.idlePhase ? -Math.round(hopScale * 0.5) : 0);
+    const hopPx = !isMoving && opts.idlePhase ? -Math.round(hopScale * 0.5) : 0;
 
-    const frame = renderFrameCanvas(eq, isMoving, walkFrame);
+    const frame = renderFrameCanvas(eq, isMoving, walkFrame, opts.dir);
 
     const mx = Math.round(dw) * M / Base.SIZE, my = Math.round(dh) * M / Base.SIZE;
     const fw = Math.round(dw) + mx * 2, fh = Math.round(dh) + my * 2;
@@ -101,7 +104,7 @@ window.ChibiSprite = (function () {
     const sp = Base.makeSkinPal(eq?.skin_color || "#ffe7d5");
     const ep = Base.makeEyePal(eq?.eye_color || "#f05252");
     const eyeStyle = Base.EYE_STYLES.includes(eq?.eye_style) ? eq.eye_style : "normal";
-    const idleStep = { hop: 0, armMode: "straight", backX: null, frontX: null };
+    const idleStep = { hop: 0, armSwing: 0 };
 
     if (slot === "hair" && Hair.IDS.includes(itemId)) {
       const hp = Base.makeHairPal(eq?.hair_color || "#efedf4");
@@ -131,8 +134,8 @@ window.ChibiSprite = (function () {
     } else if (slot === "clothes" && Clothes.IDS.includes(itemId)) {
       Clothes.drawBack(c, itemId);
       Clothes.drawLegs(c, itemId, sp, idleStep, false);
-      Clothes.drawTorso(c, itemId, sp, true);
-      Clothes.drawArms(c, itemId, sp, "straight", true);
+      Clothes.drawTorso(c, itemId, sp);
+      Clothes.drawArms(c, itemId, sp);
 
       ctx.save();
       ctx.imageSmoothingEnabled = false;

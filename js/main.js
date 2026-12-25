@@ -15,7 +15,7 @@ const SPRITE_SIZE = 48;
 const SCALE = 1.75;
 const DRAW_SIZE = Math.round(SPRITE_SIZE * SCALE);
 const BASE_WALK_SPEED = 220;
-const WALK_FRAME_TIME = 0.1;
+const WALK_FRAME_TIME = 0.07; // 8 เฟรม = ก้าวครบรอบ 0.56 วิ
 
 
 let itemCatalog = [],
@@ -25,7 +25,7 @@ let itemCatalog = [],
    playerGold = 0,
   playerCash = 0;
 let equipped = {
-  hair: "basic_female",
+  hair: "cute_bob",
   hair_color: "#3a3845",
   clothes: "school_f",
   weapon: "bamboo_sword",
@@ -156,7 +156,7 @@ async function loadItemsCatalog() {
     const res = await fetch(`${SERVER_URL}/api/items`);
     if (res.ok) itemCatalog = await res.json();
   } catch (e) {}
-  if (!itemCatalog.some((x) => x.slot === "hair" && x.id === equipped.hair)) equipped.hair = "basic_female";
+  if (!itemCatalog.some((x) => x.slot === "hair" && x.id === equipped.hair)) equipped.hair = "cute_bob";
   if (!itemCatalog.some((x) => x.slot === "clothes" && x.id === equipped.clothes)) equipped.clothes = "penguin_hoodie";
 }
 
@@ -460,7 +460,7 @@ async function doLogin() {
     playerExp = data.exp ?? 0;
     playerGold = data.gold ?? 0;
     playerCash = data.cash ?? 0;
-    unlockedItems = Array.isArray(data.unlocked) ? data.unlocked : ["crew_cut", "basic_female", "hime_cut", "school_m", "school_f"];
+    unlockedItems = Array.isArray(data.unlocked) ? data.unlocked : ["crew_cut", "basic_female", "cute_bob", "hime_cut", "school_m", "school_f"];
     unlockedWeapons = Array.isArray(data.unlocked_weapons) ? data.unlocked_weapons : ["bamboo_sword", "basic_staff", "wood_bow"];
     equipped = { hair: "crew_cut", hair_color: "", clothes: "school_m", weapon: "", ...(data.equipped || {}) };
     if (!equipped.weapon) equipped.weapon = "bamboo_sword";
@@ -984,10 +984,12 @@ function update(dt) {
       GameBattle.updateRemote(p, dt);
     }
     if (p.is_moving) {
-      p.animTimer += dt;
+      // ตัวเราเอง: ขาซอยเร็ว/ช้าตามค่า speed
+      const pace = key === myKey ? Math.max(0.5, Math.min(2.5, (effectiveStats?.speed || 100) / 100)) : 1;
+      p.animTimer += dt * pace;
       if (p.animTimer >= WALK_FRAME_TIME) {
         p.animTimer -= WALK_FRAME_TIME;
-        p.walkFrame = (p.walkFrame + 1) % 8;
+        p.walkFrame = (p.walkFrame + 1) % window.SpriteClothes.WALK_STEPS.length;
       }
     } else {
       p.walkFrame = 0;

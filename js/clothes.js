@@ -91,6 +91,11 @@ window.SpriteClothes = (function () {
     }
   }
 
+  function getWalkStep(frame, dir) {
+    const step = WALK_STEPS[frame % WALK_STEPS.length];
+    return dir === "north" || dir === "south" ? { ...step, leftX: 23, rightX: 33 } : step;
+  }
+
   function drawBack(ctx, clothesId) {
     const { block } = window.SpriteBase;
     if (clothesId === "magic_cape") {
@@ -115,7 +120,7 @@ window.SpriteClothes = (function () {
       const dot = legStyle.dot ? (isBackShade ? shiftRgb(legStyle.dot, -30, -20, -20) : legStyle.dot) : null;
       const shoe = isBackShade ? shiftRgb(legStyle.shoe, -12, -12, -12) : legStyle.shoe;
       const topY = isMoving ? 54 : 58;
-      const bottomY = lifted ? 60 : 62;
+      const bottomY = 62 - lifted;
       const shoeY = bottomY - 1;
       const sockH = shoeY - (topY + 1);
 
@@ -131,33 +136,33 @@ window.SpriteClothes = (function () {
     };
 
     if (!isMoving) {
-      drawFoot(23, false, false);
-      drawFoot(33, false, false);
+      drawFoot(23, 0, false);
+      drawFoot(33, 0, false);
       return;
     }
 
     const lx = step.leftX ?? 23, rx = step.rightX ?? 33;
-    const ll = !!step.leftLift, rl = !!step.rightLift;
+    const ll = step.leftLift || 0, rl = step.rightLift || 0;
     // วาดขาที่ยกก่อน (อยู่ด้านหลัง) แล้วค่อยวาดขาที่เหยียบพื้น (อยู่ด้านหน้า)
-    if (ll && !rl) { drawFoot(lx, true, true); drawFoot(rx, false, false); }
-    else if (rl && !ll) { drawFoot(rx, true, true); drawFoot(lx, false, false); }
-    else { drawFoot(lx, false, false); drawFoot(rx, false, false); }
+    if (ll && !rl) { drawFoot(lx, ll, true); drawFoot(rx, 0, false); }
+    else if (rl && !ll) { drawFoot(rx, rl, true); drawFoot(lx, 0, false); }
+    else { drawFoot(lx, 0, false); drawFoot(rx, 0, false); }
   }
 
-  function drawTorso(ctx, clothesId, sp, isNeutral) {
+  function drawTorso(ctx, clothesId, sp) {
     const { OUTLINE, SCAN_GRID, px, block } = window.SpriteBase;
     const isBare = !clothesId;
     const skin = isBare ? null : (OUTFIT_SKINS[clothesId] || OUTFIT_SKINS.school_f);
     const hideRight = !!(weaponArmState && weaponArmState.hideRightArm);
     const hideBoth = !!(weaponArmState && weaponArmState.hideBothArms);
 
-    if (!isNeutral || hideRight || hideBoth) {
+    if (hideRight || hideBoth) {
       for (let y = 42; y <= 55; y++) {
         const row = SCAN_GRID[y];
         const leftHas = row[26] && row[26] !== "b" && row[26] !== "s";
         const rightHas = row[39] && row[39] !== "b" && row[39] !== "s";
         if (leftHas) block(ctx, 24, y, 2, 1, OUTLINE);
-        if ((!isNeutral || hideBoth) && rightHas) block(ctx, 40, y, 2, 1, OUTLINE);
+        if (hideBoth && rightHas) block(ctx, 40, y, 2, 1, OUTLINE);
       }
     }
     for (let y = 42; y <= 57; y++) {
@@ -166,62 +171,38 @@ window.SpriteClothes = (function () {
         px(ctx, x, y, isBare ? mapScanBareColor(ch, x, y, sp) : mapScanClothesColor(ch, x, y, skin, sp));
       }
     }
-    if (!isNeutral) block(ctx, 24, 56, 18, 2, OUTLINE);
     if (!isBare) applyOutfitDetails(ctx, clothesId);
   }
 
-  function drawArms(ctx, clothesId, sp, armMode, isNeutral) {
+  // แขนใช้ทรงมนชุดเดียวกับท่ายืนทุกเฟรม; swing: -1 = กางออก, 1 = หุบเข้า (ขยับเฉพาะครึ่งล่าง)
+  function drawArms(ctx, clothesId, sp, swing = 0) {
     const { SIZE, OUTLINE, SCAN_GRID, px, block } = window.SpriteBase;
     if (weaponArmState && weaponArmState.hideBothArms) return;
 
     const isBare = !clothesId;
     const skin = isBare ? null : (OUTFIT_SKINS[clothesId] || OUTFIT_SKINS.school_f);
     const hideRight = !!(weaponArmState && weaponArmState.hideRightArm);
-    const balanceOut = !!(weaponArmState && weaponArmState.balanceOut);
-    const p = isBare
-      ? { top: sp.e, shade: sp.j, cuff: sp.e, hand: sp.e }
-      : { top: skin.shirt, shade: skin.shirtSh, cuff: skin.cuff, hand: clothesId === "penguin_hoodie" ? skin.cuff : sp.e };
-    const ys = [42, 44, 46, 48, 50, 52, 54];
-    const drawSide = (isLeft, mode) => {
-      // แกว่งแขนนุ่มละมุน 1px ตามคลิปตัวอย่าง ติดไหล่แน่นไม่ขาด
-      const offsets = mode === "out" ? [0, 0, 0, -1, -1, -1, -1] : mode === "in" ? [0, 0, 0, 0, 0, 1, 1] : [0, 0, 0, 0, 0, 0, 0];
-      const baseFillX = isLeft ? 20 : 40, sign = isLeft ? 1 : -1;
-      for (let i = 0; i < ys.length; i++) block(ctx, baseFillX + offsets[i] * sign - 2, ys[i], 8, 2, OUTLINE);
-      block(ctx, baseFillX + offsets[ys.length - 1] * sign - 2, 56, 8, 1, OUTLINE);
-      for (let i = 0; i < ys.length; i++) {
-        const y = ys[i]; if (y === 52) continue;
-        block(ctx, baseFillX + offsets[i] * sign, y, 4, 2, y === 48 ? p.shade : (y === 50 ? p.cuff : (y === 54 ? (p.hand || p.cuff) : p.top)));
+    if (weaponArmState && weaponArmState.balanceOut) swing = -1;
+
+    const drawSide = (from, to, dir) => {
+      for (let y = 42; y <= 57; y++) {
+        const off = y >= 48 ? swing * dir : 0;
+        // กางออกแล้วเกิดร่องข้างลำตัว ถมด้วยเส้นขอบ
+        if (off * dir < 0 && y <= 55) block(ctx, dir > 0 ? 23 : 42, y, 1, 1, OUTLINE);
+        for (let x = from; x < to; x++) {
+          const ch = SCAN_GRID[y][x]; if (!ch) continue;
+          px(ctx, x + off, y, isBare ? mapScanBareColor(ch, x, y, sp) : mapScanClothesColor(ch, x, y, skin, sp));
+        }
       }
     };
 
-    if (hideRight) {
-      if (balanceOut) drawSide(false, "out");
-      else if (!isNeutral) drawSide(false, armMode);
-      else {
-        block(ctx, 44, 42, 2, 12, OUTLINE);
-        for (let y = 42; y <= 57; y++) {
-          for (let x = 42; x < SIZE; x++) {
-            const ch = SCAN_GRID[y][x]; if (!ch) continue;
-            px(ctx, x, y, isBare ? mapScanBareColor(ch, x, y, sp) : mapScanClothesColor(ch, x, y, skin, sp));
-          }
-        }
-      }
-      return;
+    if (!hideRight) {
+      block(ctx, 20, 42, 2, 2, OUTLINE); block(ctx, 18, 44, 2, 4, OUTLINE); block(ctx, 18 + swing, 48, 2, 6, OUTLINE);
+      drawSide(0, 24, 1);
     }
-
-    if (isNeutral) {
-      block(ctx, 20, 42, 2, 2, OUTLINE); block(ctx, 18, 44, 2, 10, OUTLINE); block(ctx, 44, 42, 2, 12, OUTLINE);
-      for (let y = 42; y <= 57; y++) {
-        for (let x = 0; x < SIZE; x++) {
-          if (x >= 24 && x <= 41) continue;
-          const ch = SCAN_GRID[y][x]; if (!ch) continue;
-          px(ctx, x, y, isBare ? mapScanBareColor(ch, x, y, sp) : mapScanClothesColor(ch, x, y, skin, sp));
-        }
-      }
-      return;
-    }
-    drawSide(true, armMode); drawSide(false, armMode);
+    block(ctx, 44, 42, 2, 6, OUTLINE); block(ctx, 44 - swing, 48, 2, 6, OUTLINE);
+    drawSide(42, SIZE, -1);
   }
 
-  return { IDS: Object.keys(OUTFIT_SKINS), WALK_STEPS, setWeaponArm, getArmPalette, drawBack, drawLegs, drawTorso, drawArms };
+  return { IDS: Object.keys(OUTFIT_SKINS), WALK_STEPS, getWalkStep, setWeaponArm, getArmPalette, drawBack, drawLegs, drawTorso, drawArms };
 })();

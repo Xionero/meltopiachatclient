@@ -47,7 +47,7 @@ window.GameRenderer = (function () {
     const eq = equippedOverride || st.equipped || {};
     const flipLeft = dir === "west" || dir === "south-west" || dir === "north-west";
     const idlePhase = Math.floor(performance.now() / 550) % 2;
-    window.ChibiSprite.draw(ctx, dx, dy, dw, dh, { equipped: eq, isMoving, walkFrame: walkFrame % 4, idlePhase, flipLeft });
+    window.ChibiSprite.draw(ctx, dx, dy, dw, dh, { equipped: eq, isMoving, walkFrame, idlePhase, flipLeft, dir });
   }
 
   function drawEyeThumb(ctx, eyeStyle, eq, x, y, size) {
@@ -88,12 +88,12 @@ window.GameRenderer = (function () {
       skinColor = eq.skin_color || "#fde4d4";
     const flipLeft = dir === "west" || dir === "south-west" || dir === "north-west";
     const idlePhase = Math.floor(performance.now() / 550) % 2,
-      wf = walkFrame % 4;
-    const key = [hairId, hairColor, clothesId, eyeStyle, eyeColor, skinColor, isMoving ? 1 : 0, wf, idlePhase, flipLeft ? 1 : 0, balanceOut ? 1 : 0, hideBoth ? 1 : 0].join("|");
+      wf = walkFrame % window.SpriteClothes.WALK_STEPS.length;
+    const key = [hairId, hairColor, clothesId, eyeStyle, eyeColor, skinColor, isMoving ? 1 : 0, wf, idlePhase, flipLeft ? 1 : 0, balanceOut ? 1 : 0, hideBoth ? 1 : 0, dir === "north" || dir === "south" ? 1 : 0].join("|");
 
     let off = weaponCharCache.get(key);
     if (!off) {
-      while (weaponCharCache.size > 32) weaponCharCache.delete(weaponCharCache.keys().next().value);
+      while (weaponCharCache.size > 128) weaponCharCache.delete(weaponCharCache.keys().next().value);
       const { SIZE, makeHairPal, makeSkinPal, makeEyePal, drawHeadBase, drawEyesAndMouth } = window.SpriteBase;
       off = document.createElement("canvas");
       off.width = SIZE + 64; // เผื่อขอบด้านละ 32 ให้ผมไม่โดนตัด
@@ -102,8 +102,7 @@ window.GameRenderer = (function () {
         hp = makeHairPal(hairColor),
         sp = makeSkinPal(skinColor),
         ep = makeEyePal(eyeColor);
-      const step = isMoving ? window.SpriteClothes.WALK_STEPS[wf] || { hop: 0, armMode: "straight", backX: null, frontX: null } : { hop: 0, armMode: "straight", backX: null, frontX: null };
-      const isNeutral = !isMoving || step.backX === null;
+      const step = isMoving ? window.SpriteClothes.getWalkStep(wf, dir) : { hop: 0, armSwing: 0 };
       const upperHop = isMoving ? step.hop : idlePhase === 1 ? 2 : 0;
 
       c.save();
@@ -119,8 +118,8 @@ window.GameRenderer = (function () {
       if (hairId) window.SpriteHair.drawBack(c, hairId, hp);
       window.SpriteClothes.setWeaponArm(hideBoth ? { hideBothArms: true } : { hideRightArm: true, balanceOut: !!balanceOut });
       try {
-        window.SpriteClothes.drawTorso(c, clothesId, sp, isNeutral);
-        window.SpriteClothes.drawArms(c, clothesId, sp, step.armMode, isNeutral);
+        window.SpriteClothes.drawTorso(c, clothesId, sp);
+        window.SpriteClothes.drawArms(c, clothesId, sp, step.armSwing);
       } finally {
         window.SpriteClothes.setWeaponArm(null);
       }
