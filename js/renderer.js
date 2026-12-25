@@ -163,37 +163,44 @@ window.GameRenderer = (function () {
     }
   }
 
+  // จังหวะฟัน: ง้าง -> สะบัดเร็ว -> ค้างปลายดาบ (คืนค่าสัดส่วนจากมุมเริ่มไปมุมจบ)
+  function swingEase(p) {
+    if (p < 0.2) return -0.12 * Math.sin((p / 0.2) * (Math.PI / 2));
+    const t = Math.min(1, (p - 0.2) / 0.35);
+    return -0.12 + 1.12 * (1 - Math.pow(1 - t, 3));
+  }
+
   function getAttackBodyPose(wp, wState, isMe) {
     const pose = { offX: 0, offY: 0, tilt: 0, scaleX: 1, scaleY: 1 };
     if (!isMe || !wState || !wp || wp.type !== "sword" || !wState.swingActive) return pose;
     const p = clamp(wState.swingProgress || 0, 0, 1),
       a = wState.aimAngle || 0,
-      faceSign = Math.cos(a) < 0 ? -1 : 1,
-      swingDir = wState.swingDir || 1;
-    if (p < 0.22) {
-      const e = (p / 0.22) ** 2;
-      pose.offX = -Math.cos(a) * 6 * e;
-      pose.offY = -Math.sin(a) * 3 * e + 3 * e;
-      pose.tilt = -0.18 * faceSign * swingDir * e;
-      pose.scaleX = 1 + 0.08 * e;
-      pose.scaleY = 1 - 0.09 * e;
-    } else if (p < 0.62) {
-      const t = (p - 0.22) / 0.4,
-        e = 1 - Math.pow(1 - t, 3),
-        snap = Math.sin(t * Math.PI);
-      pose.offX = Math.cos(a) * 11 * e;
-      pose.offY = Math.sin(a) * 6 * e - snap * 7;
-      pose.tilt = 0.26 * faceSign * swingDir * Math.sin(t * Math.PI * 0.85);
-      pose.scaleX = 0.94 + 0.12 * snap;
-      pose.scaleY = 1.08 - 0.12 * snap;
+      face = Math.cos(a) < 0 ? -1 : 1;
+    // lean: ติดลบ = เอนไปง้าง, บวก = ทิ้งน้ำหนักไปข้างหน้า
+    let lean, crouch;
+    if (p < 0.2) {
+      const e = Math.sin((p / 0.2) * (Math.PI / 2));
+      lean = -0.45 * e;
+      crouch = e;
+    } else if (p < 0.45) {
+      const e = 1 - Math.pow(1 - (p - 0.2) / 0.25, 3);
+      lean = -0.45 + 1.45 * e;
+      crouch = 1 - 0.4 * e;
+    } else if (p < 0.65) {
+      lean = 1;
+      crouch = 0.6;
     } else {
-      const r = 1 - (p - 0.62) / 0.38;
-      pose.offX = Math.cos(a) * 11 * r;
-      pose.offY = Math.sin(a) * 6 * r;
-      pose.tilt = 0.1 * faceSign * swingDir * r;
-      pose.scaleX = 1 + 0.03 * r;
-      pose.scaleY = 1 - 0.03 * r;
+      const t = (p - 0.65) / 0.35,
+        r = 1 - t * t * (3 - 2 * t);
+      lean = r;
+      crouch = 0.6 * r;
     }
+    const stretch = Math.max(0, lean);
+    pose.offX = Math.cos(a) * 13 * lean;
+    pose.offY = Math.sin(a) * 7 * lean;
+    pose.tilt = 0.17 * face * lean;
+    pose.scaleX = 1 + 0.03 * crouch + 0.05 * stretch;
+    pose.scaleY = 1 - 0.06 * crouch;
     return pose;
   }
 
@@ -210,9 +217,9 @@ window.GameRenderer = (function () {
     const finalAngle = aimAngle + swingOffset;
     const recoil = isMe && wState && (isWand || isBow) ? (wState.staffRecoil || 0) * (isBow ? 0.5 : 1.4) : 0;
     const isSwingingSword = !isWand && !isBow && isMe && wState && wState.swingActive;
-    const armLenUnits = Math.max(2.5, (isBow ? 4.0 : isWand ? 4.2 : 4.5) + (isSwingingSword ? 0.8 : 0) - recoil);
-    const armAngle = aimAngle + (isSwingingSword ? Math.max(-1.05, Math.min(1.05, swingOffset * 0.45)) : restingOffset * 0.4);
-    const sx = ARM_ORIGIN + (isBow ? (aimLeft ? 10 : 20) : aimLeft ? 20 : 10),
+    const armLenUnits = Math.max(2.5, (isBow ? 4.0 : 6.0) + (isSwingingSword ? 1.0 : 0) - recoil);
+    const armAngle = aimAngle + (isSwingingSword ? Math.max(-1.25, Math.min(1.25, swingOffset * 0.55)) : aimLeft ? -0.16 : 0.16);
+    const sx = ARM_ORIGIN + (isBow ? (aimLeft ? 10 : 20) : aimLeft ? 17 : 13),
       sy = ARM_ORIGIN + 22;
     const hx = Math.round(sx + Math.cos(armAngle) * armLenUnits),
       hy = Math.round(sy + Math.sin(armAngle) * armLenUnits);
@@ -1205,6 +1212,7 @@ window.GameRenderer = (function () {
     prepareMap,
     clearMapCache,
     getWeaponTip,
+    swingEase,
     getMapCanvas: () => (mapCache ? mapCache.canvas : null),
   };
 })();

@@ -395,7 +395,7 @@ window.GameBattle = (function () {
     if (w.swingActive) {
       w.t += dt;
       w.swingProgress = Math.min(1, w.t / w.dur);
-      const eased = 1 - Math.pow(1 - w.swingProgress, 3);
+      const eased = window.GameRenderer.swingEase(w.swingProgress);
       w.swingAngleOffset = angleDiff(w.from + (w.to - w.from) * eased, w.aimAngle);
       if (w.swingProgress >= 1) Object.assign(w, { swingActive: false, swingAngleOffset: 0 });
     } else if (w.idle > 0.4) {
@@ -426,7 +426,7 @@ window.GameBattle = (function () {
           half = finisher ? 1.8 : 1.38,
           dur = finisher ? 0.27 : 0.19;
         Object.assign(w, { swingActive: true, t: 0, dur, swingDir: dir, from: a - dir * half, to: a + dir * half });
-        slashArcs.push({ x: pcx, y: pcy, angle: a, startAngle: w.from, endAngle: w.to, radius: MELEE_RANGE, thickness: finisher ? 34 : 24, outerColor: finisher ? "#fde047" : theme.outer, innerColor: finisher ? "#fff" : theme.inner, timer: 0, duration: finisher ? 0.28 : 0.2, isFinisher: finisher });
+        slashArcs.push({ x: pcx, y: pcy, angle: a, startAngle: w.from, endAngle: w.to, radius: MELEE_RANGE, thickness: finisher ? 34 : 24, outerColor: finisher ? "#fde047" : theme.outer, innerColor: finisher ? "#fff" : theme.inner, timer: -0.2 * dur, duration: finisher ? 0.28 : 0.2, isFinisher: finisher });
       } else if (wp.type === "bow") {
         const theme = getBowTheme(wp.id);
         Object.assign(w, { staffRecoil: 1, chargeGlow: 0.6 });
@@ -470,7 +470,7 @@ window.GameBattle = (function () {
       currentAngleOffset = 0;
     if (swingActive && swingDuration > 0) {
       swingProgress = Math.min(1, swingTimer / swingDuration);
-      const eased = 1 - Math.pow(1 - swingProgress, 3);
+      const eased = window.GameRenderer.swingEase(swingProgress);
       currentAngleOffset = angleDiff(swingStartAngle + (swingEndAngle - swingStartAngle) * eased, aimAngle);
     }
     return { aimAngle, swingActive, swingProgress, swingAngleOffset: currentAngleOffset, swingDir, comboStep, staffRecoil, chargeGlow, isDashing: dashTimer > 0, castCircleTimer, castCircleColor };
@@ -582,7 +582,7 @@ window.GameBattle = (function () {
       thickness: isFinisher ? 34 : 24,
       outerColor: isFinisher ? "#fde047" : theme.outer,
       innerColor: isFinisher ? "#fff" : theme.inner,
-      timer: 0,
+      timer: -0.2 * swingDuration,
       duration: isFinisher ? 0.28 : 0.2,
       isFinisher,
     });
