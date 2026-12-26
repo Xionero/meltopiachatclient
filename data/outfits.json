@@ -1,5 +1,5 @@
 {
-  "school_f": {
+  "outfit_seifuku": {
     "shirt": "#fffdfd",
     "shirtSh": "#d9d5cf",
     "collar": "#114d8c",
@@ -12,7 +12,7 @@
     "dot": "#e03f4b",
     "shoe": "#1d2653"
   },
-  "school_m": {
+  "outfit_gakuran": {
     "shirt": "#2a3d63",
     "shirtSh": "#1c2945",
     "collar": "#2a3d63",
@@ -25,7 +25,7 @@
     "dot": "#f5f4ee",
     "shoe": "#181d30"
   },
-  "penguin_hoodie": {
+  "outfit_penguin": {
     "shirt": "#333645",
     "shirtSh": "#232530",
     "collar": "#333645",
@@ -38,7 +38,7 @@
     "dot": "#2f313e",
     "shoe": "#f59e0b"
   },
-  "cozy_hoodie": {
+  "outfit_cozy": {
     "shirt": "#7cc4fa",
     "shirtSh": "#5aa9e6",
     "collar": "#f8fafc",
@@ -51,7 +51,7 @@
     "dot": "#60a5fa",
     "shoe": "#2563eb"
   },
-  "star_idol": {
+  "outfit_star_maid": {
     "shirt": "#2b2742",
     "shirtSh": "#1c192b",
     "collar": "#ffffff",
@@ -64,7 +64,7 @@
     "dot": "#cbd5e1",
     "shoe": "#181524"
   },
-  "magic_cape": {
+  "outfit_mage": {
     "shirt": "#fdf6e7",
     "shirtSh": "#e2d5bc",
     "collar": "#9f2a47",
@@ -77,7 +77,7 @@
     "dot": "#facc15",
     "shoe": "#5c341a"
   },
-  "sakura_uniform": {
+  "outfit_sakura": {
     "shirt": "#fff1f2",
     "shirtSh": "#fecdd3",
     "collar": "#f472b6",
@@ -90,7 +90,7 @@
     "dot": "#f9a8d4",
     "shoe": "#881337"
   },
-  "mint_matcha": {
+  "outfit_matcha": {
     "shirt": "#f0fdf4",
     "shirtSh": "#dcfce7",
     "collar": "#166534",
@@ -103,7 +103,7 @@
     "dot": "#86efac",
     "shoe": "#92400e"
   },
-  "ocean_sailor": {
+  "outfit_marine": {
     "shirt": "#f8fafc",
     "shirtSh": "#e2e8f0",
     "collar": "#0369a1",
@@ -116,7 +116,7 @@
     "dot": "#38bdf8",
     "shoe": "#1e3a5f"
   },
-  "royal_knight": {
+  "outfit_royal": {
     "shirt": "#1e1b4b",
     "shirtSh": "#0f0e29",
     "collar": "#312e81",
@@ -129,7 +129,7 @@
     "dot": "#f59e0b",
     "shoe": "#f59e0b"
   },
-  "frost_witch": {
+  "outfit_frost": {
     "shirt": "#e0f2fe",
     "shirtSh": "#bae6fd",
     "collar": "#0284c7",

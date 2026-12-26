@@ -110,7 +110,7 @@ function togglePinVisibility() {
     });
     if (!window.ChibiSprite || !window.PixelWeapons) return;
     const gap = Math.min(48 * k, width * 0.3);
-    [[-gap, "school_m", "crew_cut", "bamboo_sword", false], [gap, "school_f", "cute_bob", "basic_staff", true]].forEach(([dx, clothes, hair, wp, flip], i) => {
+    [[-gap, "outfit_gakuran", "crew_cut", "bamboo_sword", false], [gap, "outfit_seifuku", "cute_bob", "basic_staff", true]].forEach(([dx, clothes, hair, wp, flip], i) => {
       const x = cx + dx - size / 2, y = gy - size + 7 * k;
       ChibiSprite.draw(c, x, y, size, size, { equipped: { clothes, hair }, flipLeft: flip, idlePhase: !still && Math.floor(t / 500 + i) % 2 });
       // ตัวที่หันซ้ายต้องกลับภาพอาวุธด้วย ให้หัวคทาชี้ออกนอกตัว

@@ -469,7 +469,7 @@ window.GameUI = (function () {
     const hue = isEye ? eyeHue : hairHue, light = isEye ? eyeLight : hairLight;
     const barX = rx, barY = ry + 42, barW = rw - 8, barH = 52;
     ctx.fillStyle = "#0f172a"; rr(ctx, barX, barY, barW, barH, 10); ctx.fill(); ctx.strokeStyle = "#263248"; ctx.lineWidth = 1; ctx.stroke();
-    const trackX = barX + 42, trackW = 308, hueY = barY + 11, hueH = 10;
+    const trackX = barX + 42, trackW = barW - 130, hueY = barY + 11, hueH = 10;
     ctx.textAlign = "left"; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = "#cbd5e1"; ctx.fillText("สี", barX + 12, hueY + 9);
     sliderRects[hueKey] = { x: trackX, y: hueY, w: trackW, h: hueH };
     const hg = ctx.createLinearGradient(trackX, 0, trackX + trackW, 0); for (let d = 0; d <= 360; d += 60) hg.addColorStop(d / 360, hslToHex(d, sat, 50));
@@ -483,7 +483,7 @@ window.GameUI = (function () {
     ctx.fillStyle = lg; rr(ctx, trackX, lgtY, trackW, lgtH, 4.5); ctx.fill();
     ctx.beginPath(); ctx.arc(trackX + clamp((light - lMin) / (lMax - lMin), 0, 1) * trackW, lgtY + lgtH / 2, 7, 0, Math.PI * 2); ctx.fillStyle = hslToHex(hue, sat, light); ctx.fill(); ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2; ctx.stroke();
     addHitbox(trackX - 8, lgtY - 6, trackW + 16, lgtH + 12, null, "ew-resize", lgtKey);
-    const btnX = barX + 362, btnY = barY + 8, btnW = 66, btnH = 36;
+    const btnX = barX + barW - 76, btnY = barY + 8, btnW = 66, btnH = 36;
     ctx.fillStyle = isHover(btnX, btnY, btnW, btnH) ? "#1e293b" : "#162033"; rr(ctx, btnX, btnY, btnW, btnH, 8); ctx.fill();
     ctx.strokeStyle = curColor || "#334155"; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.fillStyle = curColor || (isEye ? "#f05252" : "#efedf4"); rr(ctx, btnX + 10, btnY + 6, btnW - 20, 9, 4); ctx.fill();
@@ -491,196 +491,161 @@ window.GameUI = (function () {
     if (curColor) addHitbox(btnX, btnY, btnW, btnH, () => { if (isEye) { lastSyncedEyeHex = ""; actions.saveEyeColor ? actions.saveEyeColor("") : actions.equipItem("eye_color", ""); } else { lastSyncedHairHex = ""; actions.saveHairColor(""); } });
   }
 
+  const RARITY = {
+    common: { name: "ทั่วไป", c: "#94a3b8", bg: "#1b2333", stars: 1 },
+    rare: { name: "หายาก", c: "#4cc9f0", bg: "#0e2c45", stars: 2 },
+    epic: { name: "เอพิก", c: "#c77dff", bg: "#2b1748", stars: 3 },
+    legend: { name: "ตำนาน", c: "#ffcf5c", bg: "#46300d", stars: 4 }
+  };
+  const rarityOf = (it) => RARITY[it.price <= 0 ? "common" : it.currency === "gold" ? "rare" : it.price >= 200 ? "legend" : "epic"];
+  function vGrad(ctx, y, h, a, b) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+  function luxCard(ctx, x, y, w, h, r, worn, conf, hov) {
+    const edge = conf ? "#ffb020" : worn ? "#3ee6a0" : r.c;
+    ctx.save();
+    if (worn || conf || hov) { ctx.shadowColor = edge; ctx.shadowBlur = 12; }
+    ctx.fillStyle = vGrad(ctx, y, h, hov ? "#2a2f4a" : "#1c2138", "#0b0e1a"); rr(ctx, x + 1, y + 1, w - 2, h - 2, 10); ctx.fill();
+    ctx.strokeStyle = edge; ctx.globalAlpha = worn || conf || hov ? 1 : 0.55; ctx.lineWidth = worn || conf ? 2 : 1.2; ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = edge; rr(ctx, x + 14, y + 1, w - 28, 2, 1); ctx.fill();
+  }
+  function luxSlot(ctx, x, y, size, r) {
+    const g = ctx.createRadialGradient(x + size / 2, y + size * 0.6, 4, x + size / 2, y + size / 2, size * 0.75);
+    g.addColorStop(0, r.bg); g.addColorStop(1, "#070912");
+    ctx.fillStyle = g; rr(ctx, x, y, size, size, 9); ctx.fill(); ctx.strokeStyle = r.c; ctx.lineWidth = 1; ctx.stroke();
+  }
+
   function drawCharModal(ctx, canvas, st, actions) {
     const cw = canvas.logicalWidth || canvas.width, ch = canvas.logicalHeight || canvas.height;
-    ctx.fillStyle = "rgba(0,0,0,0.56)"; ctx.fillRect(0, 0, cw, ch); addHitbox(0, 0, cw, ch, () => actions.closeModals(), "default");
+    ctx.fillStyle = "rgba(5,3,12,0.72)"; ctx.fillRect(0, 0, cw, ch); addHitbox(0, 0, cw, ch, () => actions.closeModals(), "default");
     const mw = 758, mh = 456, mx = Math.round((cw - mw) / 2), my = Math.round((ch - mh) / 2); addHitbox(mx, my, mw, mh, () => {}, "default");
-    ctx.save();
-    ctx.fillStyle = "rgba(13,19,34,0.97)"; rr(ctx, mx, my, mw, mh, 16); ctx.fill(); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.textAlign = "left"; ctx.font = "bold 18px Segoe UI, sans-serif"; ctx.fillStyle = "#38bdf8"; ctx.fillText("ตัวละคร, ตา, ชุด, อาวุธ & สกิล", mx + 22, my + 34);
-
-    // แสดงทั้ง Cash และ Gold มุมขวาบนของหน้าต่าง
-    ctx.font = "bold 12px Segoe UI, sans-serif";
-    const cashTxt = `Cash: ${st.playerCash ?? 0}`;
-    const cashW = Math.ceil(ctx.measureText(cashTxt).width) + 22, cashX = mx + mw - 56 - cashW;
-    ctx.fillStyle = "rgba(12,74,110,0.58)"; rr(ctx, cashX, my + 14, cashW, 30, 15); ctx.fill(); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = "#bae6fd"; ctx.textAlign = "center"; ctx.fillText(cashTxt, cashX + cashW / 2, my + 33);
-
-    const goldTxt = `Gold: ${st.playerGold ?? 0}`;
-    const goldW = Math.ceil(ctx.measureText(goldTxt).width) + 22, goldX = cashX - 8 - goldW;
-    ctx.fillStyle = "rgba(120,53,15,0.58)"; rr(ctx, goldX, my + 14, goldW, 30, 15); ctx.fill(); ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = "#fde68a"; ctx.textAlign = "center"; ctx.fillText(goldTxt, goldX + goldW / 2, my + 33);
-
-    const cx = mx + mw - 46, cy = my + 14, cs = 30;
-    ctx.fillStyle = isHover(cx, cy, cs, cs) ? "#471923" : "#1e293b"; rr(ctx, cx, cy, cs, cs, 8); ctx.fill(); drawCloseIcon(ctx, cx + cs / 2, cy + cs / 2, 10, "#f8fafc");
-    addHitbox(cx, cy, cs, cs, () => actions.closeModals());
-    ctx.strokeStyle = "#263248"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(mx + 20, my + 54); ctx.lineTo(mx + mw - 20, my + 54); ctx.stroke();
-
-    const lx = mx + 22, ly = my + 68, lw = 248;
-    ctx.fillStyle = "#0f172a"; rr(ctx, lx, ly, lw, 146, 12); ctx.fill(); ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5; ctx.stroke();
-    window.GameRenderer.drawLayeredCharacter(ctx, st, "south", false, 0, lx + (lw - 116) / 2, ly + 8, 116, 116);
-    ctx.textAlign = "center"; ctx.font = "bold 13px Segoe UI, sans-serif"; ctx.fillStyle = "#34d399"; ctx.fillText(`${st.session.handle}  •  LV.${st.session.level}`, lx + lw / 2, ly + 134);
-    const heldWeaponId = st.equipped?.weapon || "", heldWeapon = heldWeaponId ? (st.weaponCatalog || []).find(w => w.id === heldWeaponId) : null;
-    ctx.fillStyle = "rgba(15,23,42,0.9)"; rr(ctx, lx + lw - 48, ly + 10, 38, 38, 8); ctx.fill(); ctx.strokeStyle = heldWeapon ? "#fbbf24" : "#334155"; ctx.lineWidth = 1.2; ctx.stroke();
-    if (heldWeapon) drawWeaponIcon(ctx, st, heldWeapon, lx + lw - 45, ly + 13, 32); else { ctx.font = "9px Segoe UI, sans-serif"; ctx.fillStyle = "#475569"; ctx.fillText("มือเปล่า", lx + lw - 29, ly + 33); }
-
-    const eff = st.effectiveStats || st.session.stats, sw = (lw - 8) / 2, sh = 38;
-    [{ name: "ATK", val: eff.atk, color: "#fb923c" }, { name: "MAGIC", val: eff.magic, color: "#c084fc" }, { name: "DEF", val: eff.def, color: "#60a5fa" }, { name: "MDEF", val: eff.mdef, color: "#818cf8" }, { name: "SPEED", val: eff.speed, color: "#34d399" }, { name: "CAST", val: eff.cast, color: "#facc15" }].forEach((row, idx) => {
-      const bx = lx + (idx % 2) * (sw + 8), by = ly + 158 + Math.floor(idx / 2) * (sh + 8);
-      ctx.fillStyle = "#0f172a"; rr(ctx, bx, by, sw, sh, 8); ctx.fill(); ctx.strokeStyle = "#263248"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.textAlign = "left"; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = "#94a3b8"; ctx.fillText(row.name, bx + 10, by + 23);
-      ctx.textAlign = "right"; ctx.font = "bold 14px Segoe UI, sans-serif"; ctx.fillStyle = row.color; ctx.fillText(String(row.val), bx + sw - 10, by + 24);
-    });
-    ctx.textAlign = "left"; ctx.font = "11px Segoe UI, sans-serif"; ctx.fillStyle = heldWeapon ? "#fde68a" : "#64748b";
-    ctx.fillText(heldWeapon ? `อาวุธ: ${heldWeapon.name} (${formatWeaponBonus(heldWeapon)})` : `HP ${st.playerHP}/${st.playerMaxHP} • ไม่ได้ถืออาวุธ`, lx + 4, ly + 314, lw - 8);
-
-    const rx = mx + 290, ry = my + 68, rw = mw - 290 - 22, tab = st.wardrobeTab || "hair";
+    const tab = st.wardrobeTab || "hair";
     if (lastTab !== tab) { modalScrollY = 0; lastTab = tab; }
-    const tabW = 66, tabH = 34;
-    [{ id: "hair", label: "ทรงผม" }, { id: "eyes", label: "ตา" }, { id: "clothes", label: "ชุด" }, { id: "weapon", label: "อาวุธ" }, { id: "skills", label: "สกิล" }].forEach((t, i) => {
-      const tx = rx + i * (tabW + 5), active = tab === t.id;
-      ctx.fillStyle = active ? "#1e3a5f" : (isHover(tx, ry, tabW, tabH) ? "#1e293b" : "#0f172a"); rr(ctx, tx, ry, tabW, tabH, 9); ctx.fill();
-      ctx.strokeStyle = active ? "#38bdf8" : "#334155"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.textAlign = "center"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = active ? "#7dd3fc" : "#94a3b8"; ctx.fillText(t.label, tx + tabW / 2, ry + 22);
-      addHitbox(tx, ry, tabW, tabH, () => actions.setWardrobeTab(t.id));
+    const text = (s, x, y, size, color, align = "left", max, bold = true) => { ctx.textAlign = align; ctx.font = `${bold ? "bold " : ""}${size}px Segoe UI, sans-serif`; ctx.fillStyle = color; ctx.fillText(s, x, y, max); };
+    const box = (x, y, w, h, r, fill, stroke, lw = 1) => { ctx.fillStyle = fill; rr(ctx, x, y, w, h, r); ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } };
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 36; box(mx, my, mw, mh, 18, "#100d1f"); ctx.shadowBlur = 0;
+    box(mx, my, mw, mh, 18, "rgba(0,0,0,0)", vGrad(ctx, my, mh, "#f7d58a", "#6d4a1c"), 2);
+
+    // เมนูหมวดหมู่ด้านซ้าย
+    const TABS = [{ id: "hair", icon: "💇", label: "ทรงผม" }, { id: "eyes", icon: "👁", label: "ตา" }, { id: "clothes", icon: "👘", label: "ชุด" }, { id: "weapon", icon: "⚔️", label: "อาวุธ" }, { id: "skills", icon: "✨", label: "สกิล" }];
+    TABS.forEach((t, i) => {
+      const x = mx + 10, y = my + 14 + i * 87, on = tab === t.id;
+      box(x, y, 62, 80, 12, on ? vGrad(ctx, y, 80, "#ffe6a6", "#c98d2b") : isHover(x, y, 62, 80) ? "#2a2444" : "#181430", on ? "#fff3cc" : "#332c52");
+      text(t.icon, x + 31, y + 41, 24, "#fff", "center");
+      text(t.label, x + 31, y + 66, 11, on ? "#331f02" : "#a9a2c9", "center");
+      addHitbox(x, y, 62, 80, () => actions.setWardrobeTab(t.id));
     });
 
-    const curLabel = (x) => (x && x.currency === "gold" ? "Gold" : "Cash");
-    const lockedColors = (x) => (x && x.currency === "gold" ? { bg: "#3b2314", fg: "#fbbf24" } : { bg: "#0c354f", fg: "#7dd3fc" });
+    // เวทีตัวละคร
+    const sx = mx + 82, sy = my + 14, sw = 262, sh = 428, mid = sx + sw / 2;
+    const bg = ctx.createRadialGradient(mid, sy + 150, 10, mid, sy + 180, 250);
+    bg.addColorStop(0, "#54417e"); bg.addColorStop(0.55, "#231b40"); bg.addColorStop(1, "#0d0a1a");
+    box(sx, sy, sw, sh, 14, bg, "#4a3d70");
+    ctx.save(); rr(ctx, sx, sy, sw, sh, 14); ctx.clip(); ctx.fillStyle = "rgba(255,226,160,0.06)";
+    [-90, -30, 30, 90].forEach((d) => { ctx.beginPath(); ctx.moveTo(mid, sy - 40); ctx.lineTo(mid + d * 1.8 - 18, sy + 270); ctx.lineTo(mid + d * 1.8 + 18, sy + 270); ctx.fill(); });
+    ctx.restore();
+    text(st.session.handle, mid, sy + 26, 15, "#f6efe0", "center", sw - 100);
+    text(`LV.${st.session.level}`, mid, sy + 43, 11, "#f2c35b", "center");
+    [[84, 20, "#2b2148"], [84, 14, "#8a6428"], [66, 10, "#3a2c5c"]].forEach(([r, dy, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(mid, sy + 242 + dy, r, r * 0.2, 0, 0, Math.PI * 2); ctx.fill(); });
+    window.GameRenderer.drawLayeredCharacter(ctx, st, "south", false, 0, mid - 87, sy + 82, 174, 174);
+    const held = st.equipped?.weapon ? (st.weaponCatalog || []).find((w) => w.id === st.equipped.weapon) : null;
+    box(sx + sw - 48, sy + 10, 38, 38, 9, "rgba(10,8,22,0.85)", held ? "#f2c35b" : "#4a3d70");
+    if (held) drawWeaponIcon(ctx, st, held, sx + sw - 45, sy + 13, 32);
+    text(held ? `${held.name} (${formatWeaponBonus(held)})` : "ไม่ได้ถืออาวุธ", mid, sy + 290, 11, "#fde3a0", "center", sw - 16);
+    text(`HP ${st.playerHP}/${st.playerMaxHP}`, mid, sy + 307, 11, "#ff9aa8", "center");
+    const eff = st.effectiveStats || st.session.stats;
+    [["ATK", eff.atk, "#ff9d5c"], ["MAGIC", eff.magic, "#cf9bff"], ["DEF", eff.def, "#72b4ff"], ["MDEF", eff.mdef, "#9aa4ff"], ["SPEED", eff.speed, "#5fe0b0"], ["CAST", eff.cast, "#ffd75e"]].forEach(([n, v, c], i) => {
+      const x = sx + 8 + (i % 2) * 125, y = sy + 318 + Math.floor(i / 2) * 35;
+      box(x, y, 121, 31, 8, "rgba(10,8,22,0.72)"); box(x + 6, y + 8, 3, 15, 1, c);
+      text(n, x + 16, y + 20, 10, "#a9a2c9"); text(String(v), x + 112, y + 21, 14, c, "right");
+    });
 
-    if (tab === "eyes") {
-      const curEyeStyle = st.equipped?.eye_style || "normal", unX = rx + rw - 82, unW = 82, canReset = curEyeStyle !== "normal";
-      ctx.fillStyle = canReset && isHover(unX, ry, unW, tabH) ? "#1e3a5f" : "#0f172a"; rr(ctx, unX, ry, unW, tabH, 9); ctx.fill();
-      ctx.strokeStyle = canReset ? "#334155" : "#1e293b"; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.textAlign = "center"; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = canReset ? "#7dd3fc" : "#475569"; ctx.fillText("ตาปกติ", unX + unW / 2, ry + 21);
-      if (canReset) addHitbox(unX, ry, unW, tabH, () => actions.equipItem("eye_style", "normal"));
-      drawColorBar(ctx, rx, ry, rw, st, "eye", actions);
-      const gridY = ry + 102, cols = 2, gap = 12, cardW = (rw - gap - 8) / cols, cardH = 88, viewH = (my + mh - 44) - gridY;
-      maxScrollY = Math.max(0, Math.ceil(EYE_CATALOG.length / cols) * (cardH + gap) - viewH + 10); modalScrollY = clamp(modalScrollY, 0, maxScrollY); listClipRect = { x: rx, y: gridY, w: rw, h: viewH };
-      ctx.save(); ctx.beginPath(); ctx.rect(rx, gridY, rw, viewH); ctx.clip();
-      EYE_CATALOG.forEach((eye, idx) => {
-        const ix = rx + (idx % cols) * (cardW + gap), iy = gridY + Math.floor(idx / cols) * (cardH + gap) - modalScrollY;
-        if (iy + cardH < gridY || iy > gridY + viewH) return;
-        const worn = curEyeStyle === eye.id, hy = Math.max(gridY, iy), hh = Math.min(gridY + viewH, iy + cardH) - hy, hov = hh > 0 && isHover(ix, hy, cardW, hh);
-        ctx.fillStyle = worn ? "rgba(6,78,59,0.42)" : (hov ? "rgba(30,41,59,0.96)" : "#0f172a"); rr(ctx, ix, iy, cardW, cardH, 12); ctx.fill();
-        ctx.strokeStyle = worn ? "#34d399" : "#334155"; ctx.lineWidth = worn ? 2 : 1.5; ctx.stroke();
-        ctx.fillStyle = "#162033"; rr(ctx, ix + 10, iy + 12, 64, 64, 9); ctx.fill();
-        if (window.GameRenderer && window.GameRenderer.drawEyeThumb) window.GameRenderer.drawEyeThumb(ctx, eye.id, st.equipped, ix + 14, iy + 16, 56);
-        else window.ChibiSprite.drawItemThumb(ctx, "eyes", eye.id, st.equipped, ix + 14, iy + 16, 56);
-        const tx = ix + 86;
-        ctx.textAlign = "left"; ctx.font = "bold 13px Segoe UI, sans-serif"; ctx.fillStyle = "#f8fafc"; ctx.fillText(eye.name, tx, iy + 28);
-        ctx.font = "11px Segoe UI, sans-serif"; ctx.fillStyle = "#94a3b8"; ctx.fillText(eye.desc, tx, iy + 45);
-        const pt = worn ? "กำลังใช้" : "ฟรี • คลิกใช้", pw = Math.ceil(ctx.measureText(pt).width) + 16;
-        ctx.fillStyle = worn ? "#065f46" : "#1e3a5f"; rr(ctx, tx, iy + 54, pw, 20, 6); ctx.fill();
-        ctx.fillStyle = worn ? "#6ee7b7" : "#7dd3fc"; ctx.textAlign = "center"; ctx.font = "bold 10px Segoe UI, sans-serif"; ctx.fillText(pt, tx + pw / 2, iy + 68);
-        if (hh > 10) addHitbox(ix, hy, cardW, hh, () => actions.equipItem("eye_style", eye.id));
+    // หัวข้อและเงิน
+    const rx = mx + 358, rw = mw - 358 - 14, right = rx + rw;
+    const cur = TABS.find((t) => t.id === tab) || TABS[0];
+    const cxX = right - 30; box(cxX, my + 14, 30, 30, 8, isHover(cxX, my + 14, 30, 30) ? "#5a1f30" : "#211c39");
+    drawCloseIcon(ctx, cxX + 15, my + 29, 10, "#f6efe0"); addHitbox(cxX, my + 14, 30, 30, () => actions.closeModals());
+    text(cur.label, rx, my + 36, 20, "#f6efe0");
+    let px = cxX - 8;
+    [[`◆ ${st.playerCash ?? 0}`, "#7fd8ff"], [`● ${st.playerGold ?? 0}`, "#ffd75e"]].forEach(([s, c]) => {
+      ctx.font = "bold 12px Segoe UI, sans-serif"; const w = Math.ceil(ctx.measureText(s).width) + 22; px -= w;
+      box(px, my + 15, w, 28, 14, "#0a0815", c); text(s, px + w / 2, my + 34, 12, c, "center"); px -= 8;
+    });
+
+    // ส่วนหัวของรายการ: สี / ช่องสกิล / ปุ่มถอด
+    const eq = st.equipped || {}, slots = st.equippedSkills || ["basic", null, null];
+    const eyeStyle = eq.eye_style || "normal";
+    let top = my + 56;
+    if (tab === "hair" || tab === "eyes") { drawColorBar(ctx, rx, top - 42, rw + 8, st, tab === "hair" ? "hair" : "eye", actions); top += 60; }
+    if (tab === "skills") {
+      const w = (rw - 8) / 2;
+      [1, 2].forEach((idx) => {
+        const x = rx + (idx - 1) * (w + 8), sk = slots[idx] ? window.GameBattle.getSkillById(slots[idx]) : null, on = st.targetSkillSlot === idx;
+        box(x, top, w, 52, 10, on ? "#33284f" : "#181430", on ? "#f2c35b" : "#332c52", on ? 2 : 1);
+        if (sk) drawSkillIcon(ctx, st, sk, x + 10, top + 10, 32);
+        text(`ปุ่ม ${idx + 1}`, x + 52, top + 21, 10, on ? "#f2c35b" : "#a9a2c9"); text(sk ? sk.name : "ว่าง", x + 52, top + 39, 12, "#f6efe0", "left", w - 60);
+        addHitbox(x, top, w, 52, () => actions.selectSkillSlot(idx));
       });
-      ctx.restore();
-    } else if (tab === "skills") {
-      const eqSkills = st.equippedSkills || ["basic", null, null], slotW = Math.floor((rw - 8) / 2), slotH = 50, slotY = ry + 44;
-      eqSkills.slice(1).forEach((skId, n) => {
-        const idx = n + 1;
-        const sx = rx + n * (slotW + 8), sk = skId ? window.GameBattle.getSkillById(skId) : null, isFixed = idx === 0, sel = !isFixed && st.targetSkillSlot === idx;
-        ctx.fillStyle = sel ? "rgba(30,58,95,0.9)" : "#0f172a"; rr(ctx, sx, slotY, slotW, slotH, 9); ctx.fill();
-        ctx.strokeStyle = isFixed ? "#334155" : sel ? "#facc15" : "#334155"; ctx.lineWidth = sel ? 2 : 1.5; ctx.stroke();
-        if (sk) drawSkillIcon(ctx, st, sk, sx + 8, slotY + 9, 32);
-        ctx.textAlign = "left"; ctx.font = "bold 9px Segoe UI, sans-serif"; ctx.fillStyle = isFixed ? "#64748b" : sel ? "#facc15" : "#38bdf8";
-        ctx.fillText(isFixed ? "ช่อง 1 (อาวุธ)" : `ช่อง ${idx + 1} (ปุ่ม ${idx + 1})`, sx + 46, slotY + 18);
-        ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = sk ? "#f8fafc" : "#475569"; ctx.fillText(sk ? sk.name : "ว่าง", sx + 46, slotY + 36, slotW - 52);
-        if (!isFixed) addHitbox(sx, slotY, slotW, slotH, () => actions.selectSkillSlot(idx));
-      });
-      const list = (st.skillDefs || []).filter((s) => s.id !== "basic"), cols = 2, gap = 10, cardW = (rw - gap - 8) / cols, cardH = 68, gridY = slotY + 58, viewH = (my + mh - 44) - gridY;
-      maxScrollY = Math.max(0, Math.ceil(list.length / cols) * (cardH + gap) - viewH + 10); modalScrollY = clamp(modalScrollY, 0, maxScrollY); listClipRect = { x: rx, y: gridY, w: rw, h: viewH };
-      ctx.save(); ctx.beginPath(); ctx.rect(rx, gridY, rw, viewH); ctx.clip();
-      list.forEach((sk, idx) => {
-        const ix = rx + (idx % cols) * (cardW + gap), iy = gridY + Math.floor(idx / cols) * (cardH + gap) - modalScrollY;
-        if (iy + cardH < gridY || iy > gridY + viewH) return;
-        const unlocked = sk.price <= 0 || (st.unlockedSkills || []).includes(sk.id), slotIdx = eqSkills.indexOf(sk.id), eqHere = slotIdx !== -1, conf = st.confirmBuyId === sk.id;
-        const lc = lockedColors(sk), cl = curLabel(sk);
-        const hy = Math.max(gridY, iy), hh = Math.min(gridY + viewH, iy + cardH) - hy, hov = hh > 0 && isHover(ix, hy, cardW, hh);
-        ctx.fillStyle = conf ? "rgba(120,53,15,0.55)" : eqHere ? "rgba(6,78,59,0.42)" : (hov ? "rgba(30,41,59,0.96)" : "#0f172a"); rr(ctx, ix, iy, cardW, cardH, 10); ctx.fill();
-        ctx.strokeStyle = conf ? "#fbbf24" : eqHere ? "#34d399" : "#334155"; ctx.lineWidth = eqHere || conf ? 2 : 1.5; ctx.stroke();
-        ctx.fillStyle = "#162033"; rr(ctx, ix + 8, iy + 12, 44, 44, 8); ctx.fill(); drawSkillIcon(ctx, st, sk, ix + 14, iy + 18, 32);
-        const tx = ix + 60; ctx.textAlign = "left"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = unlocked ? "#f8fafc" : "#cbd5e1"; ctx.fillText(sk.name, tx, iy + 24, cardW - 68);
-        let pt = sk.id === "basic" ? "ติดตัว (ช่อง 1)" : eqHere ? `ใส่อยู่ ช่อง ${slotIdx + 1} • ถอด` : unlocked ? `${sk.desc} • ใส่ช่อง ${st.targetSkillSlot + 1}` : conf ? `กดซ้ำซื้อ ${sk.price} ${cl}` : `🔒 ${sk.price} ${cl} • ${sk.desc}`;
-        let pbg = eqHere || sk.id === "basic" ? "#065f46" : unlocked ? "#1e3a5f" : conf ? "#92400e" : lc.bg, pc = eqHere || sk.id === "basic" ? "#6ee7b7" : unlocked ? "#7dd3fc" : conf ? "#fde68a" : lc.fg;
-        ctx.font = "bold 10px Segoe UI, sans-serif"; const pw = Math.min(cardW - 68, Math.ceil(ctx.measureText(pt).width) + 14);
-        ctx.fillStyle = pbg; rr(ctx, tx, iy + 34, pw, 22, 6); ctx.fill(); ctx.fillStyle = pc; ctx.textAlign = "center"; ctx.fillText(pt, tx + pw / 2, iy + 49, pw - 6);
-        if (hh > 10) addHitbox(ix, hy, cardW, hh, () => actions.clickSkillCard(sk, unlocked, eqHere));
-      });
-      ctx.restore();
-    } else if (tab === "weapon") {
-      const unX = rx + rw - 82, unW = 82, wornId = st.equipped?.weapon || "";
-      ctx.fillStyle = wornId && isHover(unX, ry, unW, tabH) ? "#471923" : "#0f172a"; rr(ctx, unX, ry, unW, tabH, 9); ctx.fill();
-      ctx.strokeStyle = wornId ? "#7f1d1d" : "#1e293b"; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.textAlign = "center"; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = wornId ? "#fda4af" : "#475569"; ctx.fillText("ถอดออก", unX + unW / 2, ry + 21);
-      if (wornId) addHitbox(unX, ry, unW, tabH, () => actions.equipItem("weapon", ""));
-      const list = st.weaponCatalog || [], cols = 2, gap = 10, cardW = (rw - gap - 8) / cols, cardH = 82, gridY = ry + 46, viewH = (my + mh - 44) - gridY;
-      maxScrollY = Math.max(0, Math.ceil(list.length / cols) * (cardH + gap) - viewH + 10); modalScrollY = clamp(modalScrollY, 0, maxScrollY); listClipRect = { x: rx, y: gridY, w: rw, h: viewH };
-      ctx.save(); ctx.beginPath(); ctx.rect(rx, gridY, rw, viewH); ctx.clip();
-      list.forEach((wp, idx) => {
-        const ix = rx + (idx % cols) * (cardW + gap), iy = gridY + Math.floor(idx / cols) * (cardH + gap) - modalScrollY;
-        if (iy + cardH < gridY || iy > gridY + viewH) return;
-        const unlocked = wp.price <= 0 || (st.unlockedWeapons || []).includes(wp.id), worn = wornId === wp.id, conf = st.confirmBuyId === wp.id;
-        const lc = lockedColors(wp), cl = curLabel(wp);
-        const hy = Math.max(gridY, iy), hh = Math.min(gridY + viewH, iy + cardH) - hy, hov = hh > 0 && isHover(ix, hy, cardW, hh);
-        ctx.fillStyle = conf ? "rgba(120,53,15,0.55)" : worn ? "rgba(6,78,59,0.42)" : (hov ? "rgba(30,41,59,0.96)" : "#0f172a"); rr(ctx, ix, iy, cardW, cardH, 11); ctx.fill();
-        ctx.strokeStyle = conf ? "#fbbf24" : worn ? "#34d399" : "#334155"; ctx.lineWidth = worn || conf ? 2 : 1.5; ctx.stroke();
-        ctx.fillStyle = "#162033"; rr(ctx, ix + 10, iy + 13, 56, 56, 9); ctx.fill();
-        ctx.save(); if (!unlocked) ctx.globalAlpha = 0.65; drawWeaponIcon(ctx, st, wp, ix + 16, iy + 19, 44); ctx.restore();
-        const tx = ix + 76; ctx.textAlign = "left"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = unlocked ? "#f8fafc" : "#cbd5e1"; ctx.fillText(wp.name, tx, iy + 25, cardW - 82);
-        ctx.font = "bold 10px Segoe UI, sans-serif"; ctx.fillStyle = wp.type === "bow" ? "#6ee7b7" : (wp.type === "wand" ? "#d8b4fc" : "#fdba74"); ctx.fillText(formatWeaponBonus(wp), tx, iy + 42, cardW - 82);
-        let pt = worn ? "กำลังถือ" : unlocked ? (wp.price <= 0 ? "ฟรี • คลิกถือ" : "ปลดแล้ว • คลิกถือ") : conf ? `กดซ้ำซื้อ ${wp.price} ${cl}` : `🔒 ${wp.price} ${cl}`;
-        let pbg = worn ? "#065f46" : unlocked ? "#1e3a5f" : conf ? "#92400e" : lc.bg, pc = worn ? "#6ee7b7" : unlocked ? "#7dd3fc" : conf ? "#fde68a" : lc.fg;
-        ctx.font = "bold 10px Segoe UI, sans-serif"; const pw = Math.min(cardW - 82, Math.ceil(ctx.measureText(pt).width) + 14);
-        ctx.fillStyle = pbg; rr(ctx, tx, iy + 50, pw, 20, 6); ctx.fill(); ctx.fillStyle = pc; ctx.textAlign = "center"; ctx.fillText(pt, tx + pw / 2, iy + 64, pw - 6);
-        if (hh > 10) addHitbox(ix, hy, cardW, hh, () => actions.clickWeaponCard(wp, unlocked, worn));
-      });
-      ctx.restore();
+      top += 60;
     } else {
-      const unX = rx + rw - 82, unW = 82, wornId = st.equipped[tab];
-      ctx.fillStyle = wornId && isHover(unX, ry, unW, tabH) ? "#471923" : "#0f172a"; rr(ctx, unX, ry, unW, tabH, 9); ctx.fill();
-      ctx.strokeStyle = wornId ? "#7f1d1d" : "#1e293b"; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.textAlign = "center"; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = wornId ? "#fda4af" : "#475569"; ctx.fillText("ถอดออก", unX + unW / 2, ry + 21);
-      if (wornId) addHitbox(unX, ry, unW, tabH, () => actions.equipItem(tab, ""));
-      let gridY = ry + 46; if (tab === "hair") { drawColorBar(ctx, rx, ry, rw, st, "hair", actions); gridY = ry + 102; }
-      const list = (st.itemCatalog || []).filter(it => it.slot === tab), cols = 2, gap = 12, cardW = (rw - gap - 8) / cols, cardH = 88, viewH = (my + mh - 44) - gridY;
-      maxScrollY = Math.max(0, Math.ceil(list.length / cols) * (cardH + gap) - viewH + 10); modalScrollY = clamp(modalScrollY, 0, maxScrollY); listClipRect = { x: rx, y: gridY, w: rw, h: viewH };
-      ctx.save(); ctx.beginPath(); ctx.rect(rx, gridY, rw, viewH); ctx.clip();
-      list.forEach((it, idx) => {
-        const ix = rx + (idx % cols) * (cardW + gap), iy = gridY + Math.floor(idx / cols) * (cardH + gap) - modalScrollY;
-        if (iy + cardH < gridY || iy > gridY + viewH) return;
-        const unlocked = it.price <= 0 || (st.unlockedItems || []).includes(it.id), worn = st.equipped[it.slot] === it.id, conf = st.confirmBuyId === it.id;
-        const lc = lockedColors(it), cl = curLabel(it);
-        const hy = Math.max(gridY, iy), hh = Math.min(gridY + viewH, iy + cardH) - hy, hov = hh > 0 && isHover(ix, hy, cardW, hh);
-        ctx.fillStyle = conf ? "rgba(120,53,15,0.55)" : worn ? "rgba(6,78,59,0.42)" : (hov ? "rgba(30,41,59,0.96)" : "#0f172a"); rr(ctx, ix, iy, cardW, cardH, 12); ctx.fill();
-        ctx.strokeStyle = conf ? "#fbbf24" : worn ? "#34d399" : "#334155"; ctx.lineWidth = worn || conf ? 2 : 1.5; ctx.stroke();
-        ctx.fillStyle = "#162033"; rr(ctx, ix + 10, iy + 12, 64, 64, 9); ctx.fill();
-        ctx.save(); if (!unlocked) ctx.globalAlpha = 0.65; window.ChibiSprite.drawItemThumb(ctx, it.slot, it.id, st.equipped, ix + 14, iy + 16, 56); ctx.restore();
-        const tx = ix + 86; ctx.textAlign = "left"; ctx.font = "bold 13px Segoe UI, sans-serif"; ctx.fillStyle = unlocked ? "#f8fafc" : "#cbd5e1"; ctx.fillText(it.name, tx, iy + 31);
-        let pt = worn ? "กำลังใส่" : unlocked ? (it.price <= 0 ? "ฟรี • คลิกใส่" : "ปลดแล้ว • คลิกใส่") : conf ? `กดซ้ำซื้อ ${it.price} ${cl}` : `🔒 ${it.price} ${cl}`;
-        let pbg = worn ? "#065f46" : unlocked ? "#1e3a5f" : conf ? "#92400e" : lc.bg, pc = worn ? "#6ee7b7" : unlocked ? "#7dd3fc" : conf ? "#fde68a" : lc.fg;
-        ctx.font = "bold 11px Segoe UI, sans-serif"; const pw = Math.min(cardW - 94, Math.ceil(ctx.measureText(pt).width) + 16);
-        ctx.fillStyle = pbg; rr(ctx, tx, iy + 46, pw, 22, 6); ctx.fill(); ctx.fillStyle = pc; ctx.textAlign = "center"; ctx.fillText(pt, tx + pw / 2, iy + 61);
-        if (hh > 10) addHitbox(ix, hy, cardW, hh, () => actions.clickWardrobeItem(it, unlocked, worn));
-      });
-      ctx.restore();
+      const key = tab === "eyes" ? "eye_style" : tab, can = tab === "eyes" ? eyeStyle !== "normal" : !!eq[tab];
+      if (can) {
+        const bx = rx + 74; box(bx, my + 19, 66, 24, 12, isHover(bx, my + 19, 66, 24) ? "#5a1f30" : "#211c39", "#7a3448");
+        text(tab === "eyes" ? "ตาปกติ" : "ถอดออก", bx + 33, my + 35, 11, "#ffb3bf", "center");
+        addHitbox(bx, my + 19, 66, 24, () => actions.equipItem(key, tab === "eyes" ? "normal" : ""));
+      }
     }
 
-    if (maxScrollY > 0 && listClipRect.h > 0) {
-      const th = Math.max(24, (listClipRect.h / (listClipRect.h + maxScrollY)) * listClipRect.h), ty = listClipRect.y + (modalScrollY / maxScrollY) * (listClipRect.h - th);
-      ctx.fillStyle = "rgba(255,255,255,0.08)"; rr(ctx, listClipRect.x + listClipRect.w - 5, listClipRect.y, 5, listClipRect.h, 2.5); ctx.fill();
-      ctx.fillStyle = isDraggingList ? "rgba(56,189,248,0.9)" : "rgba(56,189,248,0.5)"; rr(ctx, listClipRect.x + listClipRect.w - 5, ty, 5, th, 2.5); ctx.fill();
+    // รายการแบบแถว
+    const price = (x) => `${x.currency === "gold" ? "●" : "◆"} ${x.price}`;
+    const make = (o, owned, on, onText, useText, click, icon, sub, subColor) => {
+      const conf = st.confirmBuyId === o.id;
+      return { name: o.name, r: rarityOf({ price: o.price || 0, currency: o.currency }), owned, on, conf, click, icon, sub, subColor,
+        btn: on ? onText : owned ? useText : conf ? `ยืนยัน ${price(o)}` : price(o) };
+    };
+    let rows;
+    if (tab === "eyes") rows = EYE_CATALOG.map((e) => make({ ...e, price: 0 }, true, eyeStyle === e.id, "✓ ใช้อยู่", "ใช้", () => actions.equipItem("eye_style", e.id),
+      (x, y) => window.GameRenderer.drawEyeThumb ? window.GameRenderer.drawEyeThumb(ctx, e.id, st.equipped, x, y, 52) : window.ChibiSprite.drawItemThumb(ctx, "eyes", e.id, st.equipped, x, y, 52), e.desc));
+    else if (tab === "skills") rows = (st.skillDefs || []).filter((s) => s.id !== "basic").map((s) => {
+      const at = slots.indexOf(s.id), owned = s.price <= 0 || (st.unlockedSkills || []).includes(s.id);
+      return make(s, owned, at !== -1, `ถอด (ปุ่ม ${at + 1})`, `ใส่ปุ่ม ${st.targetSkillSlot + 1}`, () => actions.clickSkillCard(s, owned, at !== -1), (x, y) => drawSkillIcon(ctx, st, s, x + 8, y + 8, 36), s.desc);
+    });
+    else if (tab === "weapon") rows = (st.weaponCatalog || []).map((w) => {
+      const owned = w.price <= 0 || (st.unlockedWeapons || []).includes(w.id), on = eq.weapon === w.id;
+      return make(w, owned, on, "✓ ถืออยู่", "ถือ", () => actions.clickWeaponCard(w, owned, on), (x, y) => drawWeaponIcon(ctx, st, w, x + 4, y + 4, 44), formatWeaponBonus(w), "#ffc48a");
+    });
+    else rows = (st.itemCatalog || []).filter((it) => it.slot === tab).map((it) => {
+      const owned = it.price <= 0 || (st.unlockedItems || []).includes(it.id), on = eq[it.slot] === it.id;
+      return make(it, owned, on, "✓ กำลังใส่", "สวมใส่", () => actions.clickWardrobeItem(it, owned, on), (x, y) => window.ChibiSprite.drawItemThumb(ctx, it.slot, it.id, st.equipped, x, y, 52));
+    });
+
+    const rowH = 70, step = 78, listW = rw - 10, viewH = my + mh - 36 - top;
+    maxScrollY = Math.max(0, rows.length * step - viewH); modalScrollY = clamp(modalScrollY, 0, maxScrollY); listClipRect = { x: rx, y: top, w: rw, h: viewH };
+    ctx.save(); ctx.beginPath(); ctx.rect(rx, top, rw, viewH); ctx.clip();
+    rows.forEach((o, i) => {
+      const y = top + i * step - modalScrollY;
+      if (y + rowH < top || y > top + viewH) return;
+      const hy = Math.max(top, y), hh = Math.min(top + viewH, y + rowH) - hy, hov = hh > 0 && isHover(rx, hy, listW, hh);
+      luxCard(ctx, rx, y, listW, rowH, o.r, o.on, o.conf, hov);
+      luxSlot(ctx, rx + 9, y + 9, 52, o.r);
+      ctx.save(); if (!o.owned) ctx.globalAlpha = 0.6; o.icon(rx + 9, y + 9); ctx.restore();
+      const tw = listW - 188;
+      text(o.name, rx + 72, y + 30, 14, "#fff7e6", "left", tw);
+      text(o.sub || `${"★".repeat(o.r.stars)} ${o.r.name}`, rx + 72, y + 50, 11, o.subColor || (o.sub ? "#b8b2d6" : o.r.c), "left", tw, false);
+      const bx = rx + listW - 108, by = y + 20;
+      box(bx, by, 98, 30, 15, o.on ? "#0f4d39" : o.conf ? "#e79a1f" : o.owned ? "#3b3270" : "#0a0815", o.on ? "#5fe0b0" : o.owned ? "#7d70c4" : "#f2c35b");
+      text(o.btn, bx + 49, by + 20, 11, o.on ? "#b9ffe0" : o.conf ? "#2b1a03" : o.owned ? "#f1eeff" : "#ffd98a", "center", 90);
+      if (hh > 10) addHitbox(rx, hy, listW, hh, o.click);
+    });
+    ctx.restore();
+
+    if (maxScrollY > 0) {
+      const th = Math.max(24, (viewH / (viewH + maxScrollY)) * viewH), ty = top + (modalScrollY / maxScrollY) * (viewH - th);
+      box(right - 4, top, 4, viewH, 2, "#231e3d"); box(right - 4, ty, 4, th, 2, isDraggingList ? "#ffe6a6" : "#c98d2b");
     }
-    if (st.modalNotice?.text) {
-      const ny = my + mh - 36;
-      ctx.fillStyle = st.modalNotice.isErr ? "rgba(127,29,29,0.55)" : "rgba(6,78,59,0.55)"; rr(ctx, rx, ny, rw, 26, 8); ctx.fill();
-      ctx.strokeStyle = st.modalNotice.isErr ? "#f87171" : "#34d399"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.textAlign = "center"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = st.modalNotice.isErr ? "#fecaca" : "#a7f3d0"; ctx.fillText(st.modalNotice.text, rx + rw / 2, ny + 17);
-    } else {
-      ctx.textAlign = "left"; ctx.font = "11px Segoe UI, sans-serif"; ctx.fillStyle = "#64748b";
-      ctx.fillText(tab === "weapon" ? "เลือกดาบ (ฟันคอมโบ) / คทา (ยิงเวท) / ธนู (ยิง 3 ดอก)" : "คลิกเพื่อสวมใส่ • ปลดล็อกคลิก 2 ครั้ง • สีทอง=Gold สีฟ้า=Cash", rx, my + mh - 18);
-    }
+    const note = st.modalNotice;
+    if (note?.text) { box(rx, my + mh - 30, rw, 22, 8, note.isErr ? "#5c1b2a" : "#0f4d39"); text(note.text, rx + rw / 2, my + mh - 15, 11, "#fff", "center", rw - 12); }
+    else text("คลิกที่แถวเพื่อใช้งาน • ของที่ยังไม่มี คลิก 2 ครั้งเพื่อซื้อ", rx + rw / 2, my + mh - 15, 11, "#77709a", "center", rw, false);
     ctx.restore();
   }
 
@@ -726,9 +691,13 @@ window.GameUI = (function () {
 
     const accX = mx + 22, accY = my + 386, accW = mw - 44, accH = 52;
     ctx.fillStyle = "rgba(15,23,42,0.90)"; rr(ctx, accX, accY, accW, accH, 12); ctx.fill();
-    ctx.textAlign = "left"; ctx.font = "bold 13px Segoe UI, sans-serif"; ctx.fillStyle = "#f8fafc"; ctx.fillText(st.session.handle, accX + 20, accY + 23);
+    ctx.textAlign = "left"; ctx.font = "bold 13px Segoe UI, sans-serif"; ctx.fillStyle = "#f8fafc"; ctx.fillText(st.session.handle, accX + 20, accY + 23, 148);
     ctx.font = "10px Segoe UI, sans-serif"; ctx.fillStyle = "#94a3b8"; ctx.fillText(`LV.${st.session.level}  •  ${st.mapData?.name || ""}`, accX + 20, accY + 39);
     const loX = accX + accW - 135, loY = accY + 9;
+    const rnX = loX - 100;
+    ctx.fillStyle = isHover(rnX, loY, 92, 34) ? "#c98d2b" : "#3b3270"; rr(ctx, rnX, loY, 92, 34, 9); ctx.fill();
+    ctx.textAlign = "center"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = "#fff7e6"; ctx.fillText("เปลี่ยนชื่อ", rnX + 46, loY + 21.5);
+    addHitbox(rnX, loY, 92, 34, () => actions.changeHandle());
     ctx.fillStyle = isHover(loX, loY, 126, 34) ? "rgba(185,28,28,0.92)" : "rgba(76,22,32,0.90)"; rr(ctx, loX, loY, 126, 34, 9); ctx.fill();
     drawLogoutIcon(ctx, loX + 22, loY + 17, 7.5, "#fca5a5");
     ctx.textAlign = "left"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = "#fecaca"; ctx.fillText("ออกจากระบบ", loX + 36, loY + 21.5);

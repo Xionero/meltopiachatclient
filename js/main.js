@@ -27,7 +27,7 @@ let itemCatalog = [],
 let equipped = {
   hair: "cute_bob",
   hair_color: "#3a3845",
-  clothes: "school_f",
+  clothes: "outfit_seifuku",
   weapon: "bamboo_sword",
   eye_style: "normal",
   eye_color: "#4a3728",
@@ -157,7 +157,7 @@ async function loadItemsCatalog() {
     if (res.ok) itemCatalog = await res.json();
   } catch (e) {}
   if (!itemCatalog.some((x) => x.slot === "hair" && x.id === equipped.hair)) equipped.hair = "cute_bob";
-  if (!itemCatalog.some((x) => x.slot === "clothes" && x.id === equipped.clothes)) equipped.clothes = "penguin_hoodie";
+  if (!itemCatalog.some((x) => x.slot === "clothes" && x.id === equipped.clothes)) equipped.clothes = "outfit_penguin";
 }
 
 async function loadWeaponsCatalog() {
@@ -369,6 +369,68 @@ function toggleModal(name) {
   confirmBuyId = null;
   if (activeModal) mouseAttackHeld = false;
 }
+// หน้าต่างเปลี่ยนชื่อสไตล์เกม (ไม่ใช้กล่องของเบราว์เซอร์)
+function changeHandle() {
+  if (document.getElementById("renameBox")) return;
+  const el = (tag, css, props = {}) => Object.assign(document.createElement(tag), { ...props, style: css });
+  const font = "font-family:'Segoe UI',sans-serif;";
+  const field = "width:100%;box-sizing:border-box;margin:6px 0 14px;padding:12px 14px;border-radius:12px;border:1.5px solid #4a3d70;background:#0b0916;color:#f6efe0;font-size:16px;outline:none;" + font;
+  const btn = "flex:1;padding:12px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;" + font;
+  const back = el("div", "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,3,12,.75);", { id: "renameBox" });
+  const card = el("div", "width:100%;max-width:360px;max-height:100%;overflow:auto;box-sizing:border-box;padding:22px;border-radius:18px;border:2px solid #c98d2b;background:linear-gradient(#1c1836,#0d0b19);box-shadow:0 0 34px rgba(255,196,80,.3);color:#f6efe0;" + font);
+  const name = el("input", field, { value: session.handle, maxLength: 31, autocomplete: "off", spellcheck: false });
+  const pin = el("input", field, { type: "password", inputMode: "numeric", maxLength: 4, placeholder: "••••", autocomplete: "off" });
+  const msg = el("div", "min-height:20px;margin-bottom:10px;text-align:center;font-size:13px;color:#ff9aa8;");
+  const cancel = el("button", btn + "border:1px solid #4a3d70;background:#211c39;color:#cfc8ee;", { type: "button", textContent: "ยกเลิก" });
+  const ok = el("button", btn + "border:1px solid #fff0c2;background:linear-gradient(#ffe29a,#c88a24);color:#2b1a03;", { type: "button", textContent: "ยืนยัน" });
+  const row = el("div", "display:flex;gap:10px;");
+  row.append(cancel, ok);
+  card.append(
+    el("div", "text-align:center;font-size:20px;font-weight:700;color:#ffdc8a;", { textContent: "✦ เปลี่ยนชื่อตัวละคร ✦" }),
+    el("div", "text-align:center;margin:4px 0 16px;font-size:12px;color:#a9a2c9;", { textContent: "เปลี่ยนได้วันละ 1 ครั้ง • ของและเลเวลอยู่ครบ" }),
+    el("label", "font-size:13px;", { textContent: "ชื่อใหม่ (@handle)" }), name,
+    el("label", "font-size:13px;", { textContent: "PIN 4 หลัก" }), pin,
+    msg, row,
+  );
+  back.append(card);
+
+  let busy = false, done = false;
+  const close = () => { if (!busy && !done) back.remove(); };
+  const submit = async () => {
+    if (done) return location.reload();
+    if (busy) return;
+    const next = name.value.trim();
+    msg.textContent = !/^@[a-zA-Z0-9._-]{3,30}$/.test(next) ? "ชื่อต้องขึ้นต้นด้วย @ ยาว 3-30 ตัว (a-z 0-9 . _ -)"
+      : next === session.handle ? "ชื่อยังเหมือนเดิม"
+      : !/^[0-9]{4}$/.test(pin.value) ? "ใส่ PIN ให้ครบ 4 หลัก" : "";
+    if (msg.textContent) return;
+    busy = true; ok.textContent = "กำลังบันทึก...";
+    try {
+      const res = await fetch(`${SERVER_URL}/api/rename`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: session.token, new_handle: next, pin: pin.value }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      if (localStorage.getItem(STORE_HANDLE)) localStorage.setItem(STORE_HANDLE, data.handle);
+      done = true; cancel.remove();
+      msg.style.color = "#5fe0b0"; msg.textContent = `✓ เปลี่ยนเป็น ${data.handle} แล้ว เข้าเกมด้วยชื่อใหม่ได้เลย`;
+      ok.textContent = "ตกลง";
+    } catch (err) {
+      msg.textContent = err instanceof TypeError ? "ติดต่อเซิร์ฟเวอร์ไม่ได้" : err.message;
+      ok.textContent = "ยืนยัน";
+    }
+    busy = false;
+  };
+  ok.onclick = submit;
+  cancel.onclick = close;
+  back.addEventListener("keydown", (e) => {
+    e.stopPropagation(); // ไม่ให้ตัวละครขยับตอนพิมพ์
+    if (e.key === "Escape") close();
+    if (e.key === "Enter" && e.target.tagName === "INPUT") submit();
+  });
+  document.body.append(back);
+  name.focus();
+  name.setSelectionRange(1, name.value.length);
+}
+
 function closeModals() {
   activeModal = null;
   confirmBuyId = null;
@@ -460,9 +522,9 @@ async function doLogin() {
     playerExp = data.exp ?? 0;
     playerGold = data.gold ?? 0;
     playerCash = data.cash ?? 0;
-    unlockedItems = Array.isArray(data.unlocked) ? data.unlocked : ["crew_cut", "basic_female", "cute_bob", "hime_cut", "school_m", "school_f"];
+    unlockedItems = Array.isArray(data.unlocked) ? data.unlocked : ["crew_cut", "basic_female", "cute_bob", "hime_cut", "outfit_gakuran", "outfit_seifuku"];
     unlockedWeapons = Array.isArray(data.unlocked_weapons) ? data.unlocked_weapons : ["bamboo_sword", "basic_staff", "wood_bow"];
-    equipped = { hair: "crew_cut", hair_color: "", clothes: "school_m", weapon: "", ...(data.equipped || {}) };
+    equipped = { hair: "crew_cut", hair_color: "", clothes: "outfit_gakuran", weapon: "", ...(data.equipped || {}) };
     if (!equipped.weapon) equipped.weapon = "bamboo_sword";
     unlockedSkills = Array.isArray(data.unlocked_skills) ? data.unlocked_skills : ["basic"];
     equippedSkills = Array.isArray(data.equipped_skills) && data.equipped_skills.length === 3 ? data.equipped_skills.map((x) => x || null) : ["basic", null, null];
@@ -623,6 +685,7 @@ const uiActions = {
   toggleModal,
   closeModals,
   doLogout,
+  changeHandle,
   setMuted,
   setMainVolume,
   setBattleVolume,

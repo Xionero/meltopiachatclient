@@ -827,7 +827,7 @@ window.PixelMap = (function () {
       footY: 414 * 3,
       hair: "high_ponytail",
       hair_color: "#f5e1a4",
-      clothes: "magic_cape",
+      clothes: "outfit_mage",
       weapon: "",
       eye_style: "sparkle",
       eye_color: "#38bdf8",
