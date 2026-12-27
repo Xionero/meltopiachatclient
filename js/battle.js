@@ -209,7 +209,8 @@ window.GameBattle = (function () {
       speed: def.speed || 65,
       size: def.size || 62,
       exp: def.exp || 20,
-      cash: Math.max(8, Math.round((def.exp || 20) * 0.65)),
+      cash: def.gold || 0,
+      boss: !!def.boss,
       x,
       y,
       vx: 0,
@@ -348,7 +349,7 @@ window.GameBattle = (function () {
 
         // ปล่อยลูกแก้วแสง EXP + Gold เฉพาะมอนที่ตายใกล้จอเรา
         if (!window.GameDungeon?.inside && (lastMeX === null || Math.hypot(cx - lastMeX, cy - lastMeY) <= 760)) {
-          const isBoss = m.max_hp >= 1000;
+          const isBoss = m.boss;
           const expCount = isBoss ? 6 : 2;
           const goldCount = isBoss ? 6 : 2;
           for (let i = 0; i < expCount; i++) {

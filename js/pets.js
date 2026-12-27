@@ -89,9 +89,9 @@
 
   const css = document.createElement("style");
   css.textContent = `
-  #petBtn{position:fixed;left:10px;top:44%;z-index:50;width:66px;height:66px;border-radius:50%;border:3px solid #ffd978;background:radial-gradient(circle at 35% 28%,#8d6ad8,#32225c 72%);box-shadow:0 4px 0 #1a1030,0 6px 14px #0007;cursor:pointer;padding:0;display:none}
-  #petBtn img{width:46px;height:46px;image-rendering:pixelated;pointer-events:none}
-  #petBtn span{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);white-space:nowrap;background:#ffd978;color:#3a2350;font:bold 11px sans-serif;padding:2px 7px;border-radius:8px}
+  #petBtn{position:fixed;left:10px;top:44%;z-index:50;box-sizing:border-box;width:78px;height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border-radius:14px;border:3px solid #ffd978;background:radial-gradient(circle at 35% 28%,#8d6ad8,#32225c 72%);box-shadow:0 4px 0 #1a1030,0 6px 14px #0007;cursor:pointer;padding:0;display:none}
+  #petBtn img{width:50px;height:50px;flex:none;image-rendering:pixelated;pointer-events:none}
+  #petBtn span{display:block;width:100%;box-sizing:border-box;line-height:14px;background:#ffd978;color:#3a2350;font:bold 12px/14px sans-serif;letter-spacing:1px;text-align:center;border-radius:7px}
   #petBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #1a1030}
   #petPanel{position:fixed;inset:4% 6px;max-width:900px;margin:auto;z-index:1200;display:none;flex-direction:column;background:#241a42;color:#fff;border:3px solid #ffd978;border-radius:18px;box-shadow:0 0 0 3px #3a2350,0 16px 40px #000a;font:14px sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
   #petPanel header{display:flex;gap:12px;align-items:center;padding:12px;background:linear-gradient(#4b3585,#33245f)}
@@ -118,7 +118,7 @@
   const openBtn = el("button"), icon = el("img"), panel = el("div");
   openBtn.id = "petBtn";
   openBtn.setAttribute("aria-label", "เปิดสัตว์เลี้ยง");
-  openBtn.append(icon, el("span", "", "สัตว์เลี้ยง"));
+  openBtn.append(icon, el("span", "", "PET"));
   panel.id = "petPanel";
   document.body.append(openBtn, panel);
   for (const n of [openBtn, panel])
@@ -139,7 +139,7 @@
 
   setInterval(() => {
     const on = typeof session !== "undefined" && session && !document.getElementById("gameScreen").classList.contains("hidden");
-    openBtn.style.display = on ? "block" : "none";
+    openBtn.style.display = on ? "flex" : "none";
     if (!on) { panel.style.display = "none"; return; }
     const id = LOOK[equipped.pet] ? equipped.pet : "slime_green";
     if (icon.dataset.id !== id) icon.src = sprite((icon.dataset.id = id)).toDataURL();

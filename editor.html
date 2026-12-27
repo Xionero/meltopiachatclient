@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>Sprite Editor</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{display:grid;grid:34px 1fr 24px/46px 1fr 250px;background:#1e1e1e;color:#ddd;font:13px system-ui,sans-serif;overflow:hidden}
+header,footer{grid-column:1/4;background:#323232;display:flex;gap:8px;align-items:center;padding:0 8px;white-space:nowrap}
+nav,aside{background:#2b2b2b;overflow:auto;padding:6px}
+main{overflow:auto;background:#1a1a1a;display:flex;min-width:0;min-height:0}
+#cv{margin:auto;flex:none;cursor:crosshair;image-rendering:pixelated}
+button,select,label.b{background:#3c3c3c;color:#ddd;border:1px solid #555;border-radius:4px;padding:3px 8px;cursor:pointer}
+nav button{width:34px;height:34px;padding:0;margin-bottom:4px;font-size:17px}
+.on{background:#1473e6!important}
+h4{margin:10px 0 4px;border-bottom:1px solid #444;padding-bottom:3px}
+#sw{display:flex;flex-wrap:wrap;gap:3px}#sw button{width:25px;height:25px;border-radius:50%;font-size:10px;padding:0;text-shadow:0 0 3px #000}
+#pv{background:#5b8c5a;width:100%;image-rendering:pixelated}
+</style></head><body>
+<header><b>Sprite Editor</b>
+<select id="kind"><option value="body">โมเดล: ตัว</option></select>
+<select id="item"></select><select id="side"><option value="front">เลเยอร์หน้า</option><option value="back">เลเยอร์หลัง</option></select>
+<button id="undo">↶ Undo</button><button id="redo">↷ Redo</button>
+ซูม<input id="zoom" type="range" min="4" max="24" value="9">
+<button id="save">บันทึกไฟล์</button>
+<label class="b" id="pick" hidden>เลือกโฟลเดอร์ Client<input type="file" webkitdirectory hidden id="dir"></label></header>
+<nav id="tools"></nav>
+<main><canvas id="cv"></canvas></main>
+<aside><h4>พรีวิวในเกม</h4><canvas id="pv" width="200" height="180"></canvas>
+<label><input type="checkbox" id="walk" checked> เดิน</label>
+<h4>สี</h4><div id="sw"></div>
+<h4>ขนาดแปรง <span id="sz">1</span></h4><input id="size" type="range" min="1" max="8" value="1">
+<h4>มุมมอง</h4>
+<label><input type="checkbox" id="ref" checked> โมเดลอ้างอิง</label><br>
+<label><input type="checkbox" id="grid" checked> ตาราง</label><br>
+<label><input type="checkbox" id="mirror"> วาดสมมาตร</label></aside>
+<footer id="status"></footer>
+<script>
+const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d");
+const TOOLS=[["b","✏️","แปรง"],["e","🧽","ยางลบ"],["l","╱","เส้นตรง"],["o","◯","วงรี"],["g","🪣","เทสี"],["i","💧","ดูดสี"],["v","✥","เลื่อนเลเยอร์"]];
+let read,D,src,eyes,env,tool="b",ch="b",cells=new Map(),box,colors={},hist=[],future=[],drag=null,dirty=new Set();
+
+async function boot(reader){
+  read=reader;
+  const [character,outfits,bodyArt,hairArt,faces]=await Promise.all(["character","outfits","body","hair_art","faces"].map(async n=>JSON.parse(await read(`data/${n}.json`))));
+  D={character,outfits,bodyArt,hairArt,faces};src={};
+  for(const n of ["base","hair","clothes","chibi"])src[n]=await read(`js/${n}.js`);
+  build();fillItems();
+}
+function build(){ // รันโค้ดวาดของเกมใหม่ด้วยข้อมูลที่กำลังแก้
+  env={GameData:{...D.character,outfits:D.outfits,bodyArt:D.bodyArt,hairArt:D.hairArt,faces:D.faces}};
+  for(const n of ["base","hair","clothes","chibi"])new Function("window",src[n])(env);
+}
+function fillItems(){
+  const k=$("kind").value,list=k=="hair"?Object.keys(D.hair):[k];
+  $("item").replaceChildren(...list.map(x=>new Option(x)));
+  $("side").hidden=k!="hair";load();
+}
+const rows=()=>{const k=$("kind").value,n=$("item").value;return k=="hair"?(D.hair[n][$("side").value]||={}):k=="eyes"?eyes[n]:D.character[k]};
+function load(){
+  const k=$("kind").value,f64=k=="hair"&&D.hair[$("item").value].format=="64";
+  box=k=="eyes"?{x:0,y:0,w:32,h:32,s:2}:k=="hair"?(f64?{x:-8,y:-8,w:80,h:80,s:1}:{x:-8,y:-8,w:48,h:48,s:2}):{x:0,y:0,w:64,h:64,s:1};
+  cells=new Map();
+  for(const [y,r] of Object.entries(rows())){
+    const p=r.indexOf(":"),x0=p<0?0:+r.slice(0,p);
+    [...r.slice(p+1)].forEach((c,i)=>c!="."&&cells.set(`${x0+i},${y}`,c));
+  }
+  hist=[];future=[];palette();paint();
+}
+function palette(){
+  const k=$("kind").value,B=env.SpriteBase;
+  if(k=="hair")colors={...B.BASE_PALETTE,...B.makeHairPal(""),...D.character.accessoryColors,b:B.OUTLINE};
+  else if(k=="eyes"){const p=B.makeEyePal("");colors={...eyes._colors,b:p.b,c:p.c,q:p.q,m:p.m,t:p.light,r:"#f9a8b8",u:"#943d46",s:"#e05a70"}}
+  else if(k=="body")colors={...B.BASE_PALETTE};
+  else{ // หัว: อ่านสีจริงจากตัววาด
+    const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");B.drawHeadBase(x,B.makeSkinPal(""));colors={};
+    for(const [y,r] of Object.entries(D.character.head))[...r].forEach((q,i)=>{if(q!="."&&!colors[q]){const d=x.getImageData(i,+y,1,1).data;colors[q]=`rgb(${d[0]},${d[1]},${d[2]})`}});
+  }
+  if(!colors[ch])ch="b";
+  $("sw").replaceChildren(...Object.entries(colors).map(([c,col])=>{const b=document.createElement("button");b.style.background=col;b.textContent=c;b.title=col;b.dataset.c=c;b.onclick=()=>{ch=c;mark()};return b}));mark();
+}
+function mark(){
+  document.querySelectorAll("#sw button").forEach(b=>b.style.outline=b.dataset.c==ch?"3px solid #1473e6":"none");
+  document.querySelectorAll("#tools button").forEach(b=>b.classList.toggle("on",b.dataset.t==tool));
+}
+function paint(){
+  const z=+$("zoom").value,{x,y,w,h,s}=box;cv.width=w*z;cv.height=h*z;
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++){g.fillStyle=(i+j)%2?"#666":"#777";g.fillRect(i*z,j*z,z,z)}
+  if($("ref").checked&&$("kind").value!="head"){
+    const c=document.createElement("canvas");c.width=c.height=64;const q=c.getContext("2d"),B=env.SpriteBase;
+    if($("kind").value!="body")B.drawHeadBase(q,B.makeSkinPal(""));else env.SpriteClothes.drawLegs(q,"",B.makeSkinPal(""),{},false);
+    g.imageSmoothingEnabled=false;g.globalAlpha=.45;g.drawImage(c,-x*z,-y*z,64/s*z,64/s*z);g.globalAlpha=1;
+  }
+  for(const [key,c] of cells){const [i,j]=key.split(",").map(Number);g.fillStyle=colors[c]||"#f0f";g.fillRect((i-x)*z,(j-y)*z,z,z)}
+  if($("grid").checked){g.strokeStyle="#0003";g.beginPath();for(let i=0;i<=w;i++){g.moveTo(i*z,0);g.lineTo(i*z,h*z)}for(let j=0;j<=h;j++){g.moveTo(0,j*z);g.lineTo(w*z,j*z)}g.stroke()}
+}
+const inside=(i,j)=>i>=box.x&&j>=box.y&&i<box.x+box.w&&j<box.y+box.h;
+function dot(i,j,c){
+  const n=+$("size").value,o=(n-1)/2;
+  for(let a=0;a<n;a++)for(let b=0;b<n;b++){
+    if(n>2&&(a-o)**2+(b-o)**2>n*n/4)continue; // หัวแปรงกลม
+    const u=i+a-(n>>1),v=j+b-(n>>1),mx=box.x*2+box.w-1-u;
+    for(const q of $("mirror").checked?[u,mx]:[u])if(inside(q,v))c?cells.set(`${q},${v}`,c):cells.delete(`${q},${v}`);
+  }
+}
+function line(a,b,c){const n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))||1;for(let t=0;t<=n;t++)dot(Math.round(a[0]+(b[0]-a[0])*t/n),Math.round(a[1]+(b[1]-a[1])*t/n),c)}
+function ellipse(a,b){
+  const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,rx=Math.abs(b[0]-a[0])/2,ry=Math.abs(b[1]-a[1])/2;let p;
+  for(let t=0;t<=360;t+=3){const q=[Math.round(cx+rx*Math.cos(t*Math.PI/180)),Math.round(cy+ry*Math.sin(t*Math.PI/180))];line(p||q,q,ch);p=q}
+}
+function fill(i,j){
+  const from=cells.get(`${i},${j}`),st=[[i,j]];if(from==ch)return;
+  while(st.length){const [a,b]=st.pop(),k=`${a},${b}`;if(!inside(a,b)||cells.get(k)!==from)continue;cells.set(k,ch);st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}
+}
+function commit(){
+  const k=$("kind").value,by={};
+  for(const [key,c] of cells){const [i,j]=key.split(",").map(Number);(by[j]||=[]).push([i,c])}
+  const r=rows();for(const y in r)delete r[y];
+  for(const [y,l] of Object.entries(by)){
+    const x0=k=="head"||k=="eyes"?0:Math.min(...l.map(p=>p[0])),end=k=="head"?64:k=="eyes"?32:Math.max(...l.map(p=>p[0]))+1,a=Array(end-x0).fill(".");
+    l.forEach(([i,c])=>a[i-x0]=c);r[y]=(k=="head"||k=="eyes"?"":x0+":")+a.join("");
+  }
+  dirty.add(k=="hair"?"data/hair.json":k=="eyes"?"js/base.js":"data/character.json");build();
+}
+const pos=e=>{const b=cv.getBoundingClientRect(),z=+$("zoom").value;return [Math.floor((e.clientX-b.left)/z)+box.x,Math.floor((e.clientY-b.top)/z)+box.y]};
+cv.onpointerdown=e=>{
+  const p=pos(e);if(tool=="i"){ch=cells.get(p+"")||ch;mark();return}
+  cv.setPointerCapture(e.pointerId);hist.push(new Map(cells));future=[];drag={start:p,last:p,base:new Map(cells)};
+  if(tool=="g")fill(...p);else if(tool=="b"||tool=="e")dot(...p,tool=="b"?ch:null);paint();
+};
+cv.onpointermove=e=>{
+  const p=pos(e);$("status").textContent=`x ${p[0]}  y ${p[1]}  •  ลัด: B E L O G I V, [ ] ขนาดแปรง, Ctrl+Z / Ctrl+Y`;
+  if(!drag)return;
+  if(tool=="b"||tool=="e")line(drag.last,p,tool=="b"?ch:null);
+  else if(tool=="l"){cells=new Map(drag.base);line(drag.start,p,ch)}
+  else if(tool=="o"){cells=new Map(drag.base);ellipse(drag.start,p)}
+  else if(tool=="v"){cells=new Map([...drag.base].map(([k,c])=>{const [i,j]=k.split(",").map(Number);return [`${i+p[0]-drag.start[0]},${j+p[1]-drag.start[1]}`,c]}).filter(([k])=>inside(...k.split(",").map(Number))))}
+  drag.last=p;paint();
+};
+cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;commit();paint()}};
+function step(a,b){if(!a.length)return;b.push(new Map(cells));cells=a.pop();commit();paint()}
+$("undo").onclick=()=>step(hist,future);$("redo").onclick=()=>step(future,hist);
+TOOLS.forEach(([t,icon,name])=>{const b=document.createElement("button");b.textContent=icon;b.title=`${name} (${t.toUpperCase()})`;b.dataset.t=t;b.onclick=()=>{tool=t;mark()};$("tools").append(b)});
+onkeydown=e=>{
+  const k=e.code.replace("Key","").toLowerCase();
+  if(e.ctrlKey||e.metaKey){if(k=="z"){e.preventDefault();$("undo").click()}if(k=="y"){e.preventDefault();$("redo").click()}return}
+  if(TOOLS.some(t=>t[0]==k)){tool=k;mark()}
+  if(e.code.startsWith("Bracket")){$("size").value=+$("size").value+(e.code=="BracketRight"?1:-1);$("sz").textContent=$("size").value}
+};
+$("kind").onchange=fillItems;$("item").onchange=$("side").onchange=load;
+$("zoom").oninput=$("ref").onchange=$("grid").onchange=paint;$("size").oninput=()=>$("sz").textContent=$("size").value;
+$("save").onclick=()=>{
+  if(!dirty.size)return alert("ยังไม่มีอะไรเปลี่ยน");
+  for(const f of dirty){
+    const text=f=="js/base.js"?src.pre+JSON.stringify(eyes)+src.post:JSON.stringify(f=="data/hair.json"?D.hair:D.character,null,2);
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text]));a.download=f.split("/")[1];a.click();
+  }
+  dirty.clear();
+};
+onbeforeunload=e=>{if(dirty.size)e.preventDefault()};
+setInterval(()=>{
+  if(!env?.ChibiSprite)return;const k=$("kind").value,n=$("item").value,q=$("pv").getContext("2d");q.clearRect(0,0,200,180);
+  env.ChibiSprite.draw(q,36,36,128,128,{dir:"east",isMoving:$("walk").checked,walkFrame:Math.floor(Date.now()/70),equipped:{hair:k=="hair"?n:Object.keys(D.hairArt)[0],eye_style:k=="eyes"?n:"normal",clothes:Object.keys(D.outfits)[0]}});
+},70);
+$("dir").onchange=e=>{const files=[...e.target.files];boot(p=>{const f=files.find(f=>f.webkitRelativePath.endsWith("/"+p));if(!f)throw alert("ไม่พบ "+p);return f.text()}).then(()=>$("pick").hidden=true)};
+boot(async p=>{const r=await fetch(p,{cache:"no-store"});if(!r.ok)throw 0;return r.text()}).catch(()=>$("pick").hidden=false);
+</script></body></html>
