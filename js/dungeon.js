@@ -10,7 +10,20 @@ window.GameDungeon = (function () {
     if (text) e.textContent = text;
     return e;
   }
-  const BTN = "min-width:110px;padding:12px 18px;border:2px solid #fde68a;border-radius:10px;background:#1e1b2e;color:#fff;font:bold 16px sans-serif;cursor:pointer";
+  const style = document.createElement("style");
+  style.textContent = `
+  .gb{min-width:110px;padding:11px 18px;border:2px solid #ffe7a3;border-radius:14px;background:linear-gradient(#7a5cc7,#47307f);box-shadow:0 4px 0 #231548,inset 0 2px 0 #fff4;color:#fff;text-shadow:0 1px 0 #0008;font:bold 15px sans-serif;cursor:pointer}
+  .gb.go{background:linear-gradient(#4cc98a,#23855a);box-shadow:0 4px 0 #0f4a30,inset 0 2px 0 #fff4}
+  .gb.out{background:linear-gradient(#e4667a,#a72f48);box-shadow:0 4px 0 #5c1526,inset 0 2px 0 #fff4}
+  .gb:hover{filter:brightness(1.12)}
+  .gb:active{transform:translateY(3px);box-shadow:0 1px 0 #231548}`;
+  document.head.append(style);
+  function btn(label, css = "") {
+    const kind = /ออก/.test(label) ? " out" : /เข้าร่วม|เริ่ม|เร่ง|คน$|เล่นต่อ/.test(label) ? " go" : "";
+    const b = el("button", css, label);
+    b.className = "gb" + kind;
+    return b;
+  }
 
   function close() {
     clearInterval(timer);
@@ -21,11 +34,11 @@ window.GameDungeon = (function () {
   // กล่องกลางจอ: หัวข้อ + แถวปุ่ม
   function panel(title, buttons) {
     close();
-    box = el("div", "position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:1000;padding:18px;border-radius:14px;background:rgba(17,12,27,.94);color:#fff;text-align:center;font:bold 18px sans-serif;max-width:92vw");
+    box = el("div", "position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:1000;padding:18px;border:3px solid #ffd978;border-radius:18px;box-shadow:0 12px 32px #0009;background:#241a42;color:#fff;text-align:center;font:bold 18px sans-serif;max-width:92vw");
     const head = el("div", "margin-bottom:14px;white-space:pre-line", title);
     const row = el("div", "display:flex;gap:10px;justify-content:center;flex-wrap:wrap");
     for (const [label, fn] of buttons) {
-      const b = el("button", BTN, label);
+      const b = btn(label);
       b.onclick = fn;
       row.appendChild(b);
     }
@@ -110,12 +123,12 @@ window.GameDungeon = (function () {
 
   function popup(title, lines, buttons) {
     closeInfo();
-    info = el("div", "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1100;padding:16px;min-width:220px;max-width:92vw;border-radius:14px;border:2px solid #fde68a;background:#110c1b;color:#fff;text-align:center;font:15px sans-serif");
+    info = el("div", "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1100;padding:16px;min-width:220px;max-width:92vw;border-radius:18px;border:3px solid #ffd978;background:#241a42;color:#fff;text-align:center;font:15px sans-serif");
     info.appendChild(el("div", "font-weight:bold;margin-bottom:10px", title));
     lines.forEach((t) => info.appendChild(el("div", "margin:4px 0", t)));
     const row = el("div", "display:flex;gap:10px;justify-content:center;margin-top:12px");
     for (const [label, fn] of buttons) {
-      const b = el("button", BTN + ";min-width:80px;padding:8px 14px", label);
+      const b = btn(label, "min-width:80px;padding:8px 14px");
       b.onclick = () => { closeInfo(); fn?.(); };
       row.appendChild(b);
     }
@@ -139,10 +152,9 @@ window.GameDungeon = (function () {
       return;
     }
     bar = el("div", "position:fixed;left:50%;bottom:max(96px,14vh);transform:translateX(-50%);z-index:900;display:flex;gap:8px;white-space:nowrap");
-    const small = BTN + ";min-width:0;padding:6px 12px;font-size:13px;opacity:.85";
-    const bonus = el("button", small, "พลังที่ได้");
+    const bonus = btn("พลังที่ได้", "min-width:0;padding:8px 16px;font-size:13px");
     bonus.onclick = () => popup("พลังรวมในรอบนี้", [...(totals.length ? totals : ["ยังไม่มีการ์ด"]), ...(party?.members.length > 1 ? [`ปาร์ตี้: ${party.members.join(", ")} (หัวหน้า ${party.leader})`] : [])], [["ปิด"]]);
-    const exit = el("button", small, "ออกจากดัน");
+    const exit = btn("ออกจากดัน", "min-width:0;padding:8px 16px;font-size:13px");
     exit.onclick = () => popup("ออกตอนนี้ พลังจากการ์ดจะหายหมด", [], [["ออก", () => send({ type: "dungeon_exit" })], ["เล่นต่อ"]]);
     bar.append(bonus, exit);
     ["pointerdown", "mousedown", "touchstart"].forEach((t) => bar.addEventListener(t, (e) => e.stopPropagation()));

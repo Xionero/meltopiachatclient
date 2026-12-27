@@ -193,48 +193,66 @@ window.GameUI = (function () {
     ctx.fillStyle = col; rr(ctx, x - 90 * ratio, y + 22, 90 * ratio, 5, 2.5); ctx.fill(); ctx.restore();
   }
 
+  // เหรียญพิกเซล: gold = เหรียญทอง (Gold), silver = เหรียญเงิน (Cash)
+  const coins = {};
+  function drawCoin(ctx, kind, x, y, size) {
+    if (!coins[kind]) {
+      const c = document.createElement("canvas"); c.width = c.height = 12;
+      const g = c.getContext("2d");
+      const [edge, base, lite, dark] = kind === "gold" ? ["#7a4a0c", "#ffc93c", "#fff0a8", "#d9931b"] : ["#2c2273", "#8c86ff", "#d9f0ff", "#5a48d0"];
+      for (let py = 0; py < 12; py++) for (let px = 0; px < 12; px++) {
+        const d = Math.hypot(px - 5.5, py - 5.5);
+        if (d > 6) continue;
+        g.fillStyle = d > 4.8 ? edge : d > 3.4 ? (px + py < 11 ? lite : dark) : base;
+        g.fillRect(px, py, 1, 1);
+      }
+      g.fillStyle = dark; g.fillRect(5, 3, 2, 6);
+      g.fillStyle = lite; g.fillRect(4, 3, 1, 5);
+      coins[kind] = c;
+    }
+    const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(coins[kind], x, y, size, size); ctx.imageSmoothingEnabled = smooth;
+  }
+
   function drawMiniHud(ctx, st) {
-    const x = 16, y = 16, w = 296, h = 84;
+    const x = 14, y = 14, w = 308, h = 96;
     ctx.save();
-    ctx.fillStyle = "rgba(10, 15, 28, 0.84)"; rr(ctx, x, y, w, h, 12); ctx.fill();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.34)"; ctx.lineWidth = 1.5; ctx.stroke();
-    const px = x + 8, py = y + 8, ps = 68;
-    ctx.fillStyle = "#162033"; rr(ctx, px, py, ps, ps, 9); ctx.fill();
-    ctx.save(); rr(ctx, px, py, ps, ps, 9); ctx.clip(); window.ChibiSprite.drawPortrait(ctx, px, py, ps, st.equipped || {}); ctx.restore();
-    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5; rr(ctx, px, py, ps, ps, 9); ctx.stroke();
+    ctx.fillStyle = vGrad(ctx, y, h, "rgba(66,46,120,0.95)", "rgba(29,20,56,0.95)"); rr(ctx, x, y, w, h, 18); ctx.fill();
+    ctx.strokeStyle = "#ffd978"; ctx.lineWidth = 2; ctx.stroke();
+    const px = x + 9, py = y + 9, ps = 72;
+    ctx.fillStyle = "#171030"; rr(ctx, px, py, ps, ps, 14); ctx.fill();
+    ctx.save(); rr(ctx, px, py, ps, ps, 14); ctx.clip(); window.ChibiSprite.drawPortrait(ctx, px, py, ps, st.equipped || {}); ctx.restore();
+    ctx.strokeStyle = "#ffd978"; rr(ctx, px, py, ps, ps, 14); ctx.stroke();
+    ctx.fillStyle = "#ffd978"; rr(ctx, px + 10, py + ps - 9, ps - 20, 18, 9); ctx.fill();
+    ctx.textAlign = "center"; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = "#3a2350";
+    ctx.fillText(`LV.${st.session.level}`, px + ps / 2, py + ps + 4);
 
-    const tx = px + ps + 12, barW = w - (tx - x) - 12;
-    ctx.textAlign = "left"; ctx.font = "bold 14px Segoe UI, sans-serif"; ctx.fillStyle = "#f8fafc";
-    ctx.fillText(st.session.handle, tx, y + 23, barW - 86);
-    ctx.textAlign = "right"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = "#facc15";
-    ctx.fillText(`LV.${st.session.level}`, x + w - 12, y + 23);
-    if (st.onlineCount > 1) {
-      const lvW = ctx.measureText(`LV.${st.session.level}`).width;
-      ctx.font = "bold 10px Segoe UI, sans-serif"; ctx.fillStyle = "#6ee7b7";
-      ctx.fillText(`(${st.onlineCount} คน)`, x + w - 18 - lvW, y + 22);
-    }
+    const tx = px + ps + 11, barW = x + w - 11 - tx;
+    const online = st.onlineCount > 1 ? `${st.onlineCount} คน` : "";
+    ctx.textAlign = "left"; ctx.font = "bold 15px Segoe UI, sans-serif"; ctx.fillStyle = "#fff";
+    ctx.fillText(st.session.handle, tx, y + 24, barW - (online ? 46 : 0));
+    if (online) { ctx.textAlign = "right"; ctx.font = "bold 10px Segoe UI, sans-serif"; ctx.fillStyle = "#8ff0bd"; ctx.fillText(online, tx + barW, y + 23); }
 
-    const hpY = y + 32, hpH = 14, hpRatio = clamp(st.playerHP / Math.max(1, st.playerMaxHP), 0, 1);
-    ctx.fillStyle = "#1e293b"; rr(ctx, tx, hpY, barW, hpH, 7); ctx.fill();
-    if (hpRatio > 0) {
-      const grad = ctx.createLinearGradient(tx, hpY, tx + barW, hpY);
-      grad.addColorStop(0, hpRatio > 0.35 ? "#16a34a" : "#dc2626"); grad.addColorStop(1, hpRatio > 0.35 ? "#4ade80" : "#f87171");
-      ctx.fillStyle = grad; rr(ctx, tx, hpY, Math.max(8, barW * hpRatio), hpH, 7); ctx.fill();
-    }
-    ctx.strokeStyle = "#334155"; ctx.lineWidth = 1; rr(ctx, tx, hpY, barW, hpH, 7); ctx.stroke();
-    ctx.textAlign = "center"; ctx.font = "bold 10px Segoe UI, sans-serif"; ctx.fillStyle = "#fff";
-    ctx.fillText(`HP ${st.playerHP}/${st.playerMaxHP}`, tx + barW / 2, hpY + 11);
+    const bar = (by, bh, ratio, top, bottom) => {
+      ctx.fillStyle = "#140d29"; rr(ctx, tx, by, barW, bh, bh / 2); ctx.fill();
+      if (ratio > 0) { ctx.fillStyle = vGrad(ctx, by, bh, top, bottom); rr(ctx, tx, by, Math.max(bh, barW * ratio), bh, bh / 2); ctx.fill(); }
+      ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1; rr(ctx, tx, by, barW, bh, bh / 2); ctx.stroke();
+    };
+    const hpRatio = clamp(st.playerHP / Math.max(1, st.playerMaxHP), 0, 1), low = hpRatio <= 0.35;
+    bar(y + 31, 17, hpRatio, low ? "#ff8a8a" : "#6ff0a0", low ? "#c92a3d" : "#17924f");
+    const expNeed = st.session.level * 50;
+    bar(y + 52, 7, clamp((st.playerExp % expNeed) / expNeed, 0, 1), "#ffe58a", "#e8a317");
+    ctx.textAlign = "center"; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = "#fff";
+    ctx.fillText(`HP ${st.playerHP}/${st.playerMaxHP}`, tx + barW / 2, y + 44);
 
-    const expNeed = st.session.level * 50, expRatio = clamp((st.playerExp % expNeed) / expNeed, 0, 1);
-    ctx.fillStyle = "#1e293b"; rr(ctx, tx, y + 51, barW, 6, 3); ctx.fill();
-    if (expRatio > 0) { ctx.fillStyle = "#facc15"; rr(ctx, tx, y + 51, Math.max(4, barW * expRatio), 6, 3); ctx.fill(); }
-
-    // แถวล่าง: Gold (ซ้าย) + Cash (ขวา)
-    ctx.font = "bold 12px Segoe UI, sans-serif";
-    ctx.textAlign = "left"; ctx.fillStyle = "#fbbf24";
-    ctx.fillText(`Gold ${st.playerGold ?? 0}`, tx, y + 74);
-    ctx.textAlign = "right"; ctx.fillStyle = "#38bdf8";
-    ctx.fillText(`Cash ${st.playerCash ?? 0}`, tx + barW, y + 74);
+    const half = (barW - 6) / 2;
+    [["gold", st.playerGold, "#ffe08a"], ["silver", st.playerCash, "#b9b4ff"]].forEach(([kind, value, color], i) => {
+      const cx = tx + i * (half + 6);
+      ctx.fillStyle = "#140d29"; rr(ctx, cx, y + 66, half, 22, 11); ctx.fill();
+      drawCoin(ctx, kind, cx + 3, y + 68, 18);
+      ctx.textAlign = "right"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = color;
+      ctx.fillText((value ?? 0).toLocaleString(), cx + half - 9, y + 81, half - 32);
+    });
     ctx.restore();
   }
 
@@ -562,9 +580,10 @@ window.GameUI = (function () {
     drawCloseIcon(ctx, cxX + 15, my + 29, 10, "#f6efe0"); addHitbox(cxX, my + 14, 30, 30, () => actions.closeModals());
     text(cur.label, rx, my + 36, 20, "#f6efe0");
     let px = cxX - 8;
-    [[`◆ ${st.playerCash ?? 0}`, "#7fd8ff"], [`● ${st.playerGold ?? 0}`, "#ffd75e"]].forEach(([s, c]) => {
-      ctx.font = "bold 12px Segoe UI, sans-serif"; const w = Math.ceil(ctx.measureText(s).width) + 22; px -= w;
-      box(px, my + 15, w, 28, 14, "#0a0815", c); text(s, px + w / 2, my + 34, 12, c, "center"); px -= 8;
+    [["silver", st.playerCash ?? 0, "#b9b4ff"], ["gold", st.playerGold ?? 0, "#ffd75e"]].forEach(([kind, v, c]) => {
+      const s = v.toLocaleString();
+      ctx.font = "bold 12px Segoe UI, sans-serif"; const w = Math.ceil(ctx.measureText(s).width) + 40; px -= w;
+      box(px, my + 15, w, 28, 14, "#0a0815", c); drawCoin(ctx, kind, px + 6, my + 19, 20); text(s, px + w / 2 + 11, my + 34, 12, c, "center"); px -= 8;
     });
 
     // ส่วนหัวของรายการ: สี / ช่องสกิล / ปุ่มถอด
@@ -864,34 +883,63 @@ window.GameUI = (function () {
   };
   const WORLD_LINKS = [["glacier", "snowfield"], ["snowfield", "town"], ["boss_arena", "town"], ["town", "online_field"], ["online_field", "forest"], ["forest", "volcano"], ["town", "floating_market"], ["floating_market", "ayutthaya"]];
 
-  const worldImg = new Image(); // รูปแผนที่โลกที่ทำไว้ล่วงหน้า (ช่องละ 200px)
-  worldImg.src = "img/worldmap.png";
+  const thumbs = {}; // ภาพย่อเต็มแมพ (สี่เหลี่ยมจัตุรัสตามขนาดแมพจริง)
+  function mapThumb(id) {
+    if (!thumbs[id]) (thumbs[id] = new Image()).src = `img/maps/${id}.png`;
+    return thumbs[id];
+  }
 
+  let mapPick = null; // แมพที่กดดูมอนสเตอร์อยู่
   function drawWorldMap(ctx, canvas, st, actions) {
     const cw = canvas.logicalWidth || canvas.width, ch = canvas.logicalHeight || canvas.height;
-    const cell = Math.min((cw - 24) / 5, (ch - 64) / 5);
-    const pw = cell * 5 + 16, ph = cell * 5 + 48, px = (cw - pw) / 2, py = (ch - ph) / 2;
-    const close = () => actions.toggleModal("worldmap");
+    const box = canvas.getBoundingClientRect(), k = cw / box.width;
+    const left = Math.max(0, -box.left * k), top = Math.max(0, -box.top * k);
+    const vw = Math.min(cw, (window.innerWidth - box.left) * k) - left, vh = Math.min(ch, (window.innerHeight - box.top) * k) - top;
+    const cellH = Math.min((vh - 90) / 5, (vw - 40) / 4.4), cellW = cellH * 0.88;
+    const pw = cellW * 5 + 24, ph = cellH * 5 + 70, px = left + (vw - pw) / 2, py = top + (vh - ph) / 2;
+    const close = () => { mapPick = null; actions.toggleModal("worldmap"); };
     addHitbox(0, 0, cw, ch, close);
-    addHitbox(px, py, pw, ph, () => {});
+    addHitbox(px, py, pw, ph, () => { mapPick = null; }, "default");
     ctx.save();
-    ctx.fillStyle = "rgba(2,6,23,0.6)"; ctx.fillRect(0, 0, cw, ch);
-    ctx.fillStyle = "rgba(15,23,42,0.97)"; rr(ctx, px, py, pw, ph, 14); ctx.fill();
-    ctx.textAlign = "center"; ctx.fillStyle = "#f8fafc"; ctx.font = "bold 15px Segoe UI, sans-serif";
-    ctx.fillText("แผนที่โลก  [M / Esc ปิด]", cw / 2, py + 24);
-    const pos = (id) => ({ x: px + 8 + WORLD[id][1] * cell + cell / 2, y: py + 36 + WORLD[id][2] * cell + cell / 2 });
-    if (worldImg.complete && worldImg.naturalWidth) ctx.drawImage(worldImg, px + 8, py + 36, cell * 5, cell * 5);
-    else ctx.fillText("กำลังโหลด…", cw / 2, py + ph / 2);
-    if (WORLD[st.mapData?.id]) {
-      const p = pos(st.mapData.id), s = cell * 0.9, x = p.x - s / 2, y = p.y - s / 2;
-      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; rr(ctx, x, y, s, s, 9); ctx.stroke();
-      const me = st.players && [...st.players.values()].find((q) => q.handle.toLowerCase() === st.myKey);
-      if (me) {
-        ctx.fillStyle = "#4ade80"; ctx.beginPath();
-        ctx.arc(x + ((me.x + st.drawSize / 2) / st.mapData.width) * s, y + ((me.y + st.drawSize / 2) / st.mapData.height) * s, 5, 0, Math.PI * 2);
-        ctx.fill(); ctx.strokeStyle = "#0a0f1c"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "rgba(8,4,20,0.65)"; ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = vGrad(ctx, py, ph, "#33245f", "#1b1333"); rr(ctx, px, py, pw, ph, 18); ctx.fill();
+    ctx.strokeStyle = "#ffd978"; ctx.lineWidth = 2.5; ctx.stroke();
+    const pos = (id) => ({ x: px + 12 + WORLD[id][1] * cellW + cellW / 2, y: py + 12 + WORLD[id][2] * cellH + cellH / 2 });
+    ctx.strokeStyle = "#b48cff"; ctx.lineWidth = 4;
+    WORLD_LINKS.forEach(([a, b]) => { const p = pos(a), q = pos(b); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); });
+    const h = cellH - 8, nameH = Math.max(14, h * 0.2), w = h - nameH, font = Math.round(nameH * 0.66);
+    const me = st.players && [...st.players.values()].find((q) => q.handle.toLowerCase() === st.myKey);
+    Object.keys(WORLD).forEach((id) => {
+      const [name, col, row, color] = WORLD[id], p = pos(id), x = p.x - w / 2, y = p.y - h / 2;
+      const here = st.mapData?.id === id, on = mapPick === id, ty = y + nameH, th = h - nameH;
+      addHitbox(x, y, w, h, () => { mapPick = on ? null : id; });
+      ctx.save(); rr(ctx, x, y, w, h, 10); ctx.clip();
+      ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
+      const thumb = mapThumb(id);
+      if (thumb.complete && thumb.naturalWidth) ctx.drawImage(thumb, x, ty, w, th);
+      ctx.fillStyle = here ? "#ffd978" : "#140d29"; ctx.fillRect(x, y, w, nameH);
+      ctx.textAlign = "center"; ctx.font = `bold ${font}px Segoe UI, sans-serif`; ctx.fillStyle = here ? "#3a2350" : "#fff";
+      ctx.fillText(name, p.x, y + nameH * 0.72, w - 6);
+      if (here && me) {
+        const u = (me.x + st.drawSize / 2) / st.mapData.width, v = (me.y + st.drawSize / 2) / st.mapData.height;
+        ctx.fillStyle = "#4ade80"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.arc(x + clamp(u, 0.05, 0.95) * w, ty + clamp(v, 0.05, 0.95) * th, 5, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
       }
-    }
+      ctx.restore();
+      ctx.strokeStyle = on ? "#fff" : here ? "#ffd978" : isHover(x, y, w, h) ? "#d9c2ff" : "#6b5ca5";
+      ctx.lineWidth = on || here ? 3 : 1.5; rr(ctx, x, y, w, h, 10); ctx.stroke();
+    });
+    const by = py + ph - 48;
+    ctx.fillStyle = "#140d29"; rr(ctx, px + 12, by, pw - 24, 38, 12); ctx.fill();
+    ctx.textAlign = "center"; ctx.font = "bold 14px Segoe UI, sans-serif"; ctx.fillStyle = mapPick ? "#ffe08a" : "#a99fc4";
+    const info = mapPick ? `${WORLD[mapPick][0]}:  ${WORLD[mapPick][4]}` : "กดที่แผนที่เพื่อดูมอนสเตอร์";
+    ctx.fillText(info, px + pw / 2, by + 24, pw - 40);
+    const bs = 34, bx = px + pw - bs - 10, cy = py + 10;
+    ctx.fillStyle = isHover(bx, cy, bs, bs) ? "#e4667a" : "#a72f48"; rr(ctx, bx, cy, bs, bs, 10); ctx.fill();
+    ctx.strokeStyle = "#ffd978"; ctx.lineWidth = 2; ctx.stroke();
+    drawCloseIcon(ctx, bx + bs / 2, cy + bs / 2, 13, "#fff");
+    addHitbox(bx, cy, bs, bs, close);
     ctx.restore();
   }
 

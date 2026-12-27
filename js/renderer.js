@@ -1235,6 +1235,13 @@ window.GameRenderer = (function () {
 
     const drawables = [];
     world.players.forEach((p) => drawables.push({ kind: "player", footY: p.y + playerFootOff, data: p }));
+    world.players.forEach((p) => {
+      const mine = p.handle.toLowerCase() === world.myKey;
+      const id = (mine ? world.equipped : p.equipped)?.pet;
+      if (!id) return;
+      const pet = window.Pets.update(p.handle, p.x + world.drawSize / 2, p.y + playerFootOff);
+      drawables.push({ kind: "pet", footY: pet.y, data: { pet, id } });
+    });
     (world.monsters || []).forEach((m) => drawables.push({ kind: "monster", footY: m.y + m.size - 6, data: m }));
 
     const trees = window.PixelMap && window.PixelMap.getTrees ? window.PixelMap.getTrees() : [];
@@ -1269,6 +1276,7 @@ window.GameRenderer = (function () {
       if (it.kind === "portal") window.PortalFX.drawGate(ctx, it.data);
       else if (it.kind === "monster") drawMonster(ctx, it.data);
       else if (it.kind === "player") drawPlayer(ctx, it.data, world);
+      else if (it.kind === "pet") window.Pets.draw(ctx, it.data.pet, it.data.id);
       else if (it.kind === "npc") drawNpc(ctx, it.data, world, me && Math.hypot(meCx - it.data.x, meFootY - it.data.footY) <= 135);
       else {
         const tr = it.data;

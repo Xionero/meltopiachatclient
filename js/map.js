@@ -554,7 +554,7 @@ window.PixelMap = (function () {
   }
 
   function drawFountain(c, cx, cy) {
-    c = propCtx(cx - 32, cy - 26, cx + 33, cy + 22, cy + 14);
+    c = propCtx(cx - 32, cy - 26, cx + 33, cy + 22, cy + 1);
     activeProps[activeProps.length - 1].fx = drawFountainRipple;
     shadowEllipse(c, cx, cy + 5, 29, 14, 0.22);
     ellipse(c, cx, cy + 2, 26, 14, "#3c4654");
