@@ -1,17 +1,11 @@
 // ui_canvas.js — Action RPG UI (Top-Right Minimap + Char/Setting below + NPC Dialog + Hotbar)
 window.GameUI = (function () {
   let hitboxes = [], pointer = { x: -1, y: -1 }, draggingSlider = null;
+  let settingsTab = "audio";
   let sliderRects = { main: null, battle: null, sfx: null, hair_hue: null, hair_light: null, eye_hue: null, eye_light: null };
   let eventsBound = false, worldAttackHeld = false;
 
-  const EYE_CATALOG = [
-    { id: "normal", name: "Normal", desc: "ตานิ่งสุดคิวต์" }, { id: "happy", name: "Happy", desc: "ยิ้มร่าเริง" },
-    { id: "sparkle", name: "Sparkle", desc: "ตาวิบวับ" }, { id: "cool", name: "Cool", desc: "ตาหรี่สุดเท่" },
-    { id: "cat", name: "Cat :3", desc: "ปากแมวเหมียว" }, { id: "blush", name: "Blush", desc: "แก้มชมพูขี้อาย" },
-    { id: "smirk", name: "Smirk", desc: "ยิ้มมุมปากมั่นใจ" }, { id: "wink", name: "Wink", desc: "ขยิบตาสุดน่ารัก" },
-    { id: "sleepy", name: "Sleepy", desc: "ตาปรือง่วงซึม" }, { id: "eyepatch", name: "Eyepatch", desc: "ผ้าปิดตาสุดเท่" },
-    { id: "star", name: "Star", desc: "ตาประกายดาว" }, { id: "determined", name: "Fierce", desc: "คิ้วเฉียงเอาจริง" }
-  ];
+  const EYE_CATALOG = Object.entries(window.GameData.faces).map(([id, f]) => ({ id, name: f.name, desc: f.desc }));
 
   const HAIR_SAT = 62, HAIR_L_MIN = 0, HAIR_L_MAX = 100;
   let hairHue = 210, hairLight = 50, lastSyncedHairHex = null;
@@ -110,6 +104,7 @@ window.GameUI = (function () {
     if (!draggingSlider) return;
     const r = sliderRects[draggingSlider]; if (!r) return;
     const t = clamp((pt.x - r.x) / r.w, 0, 1);
+    if (draggingSlider.startsWith("xh_")) { window.Crosshair.setRatio(draggingSlider.slice(3), t); return; }
     if (draggingSlider === "hair_hue") { hairHue = Math.round(t * 360); const hex = hslToHex(hairHue, HAIR_SAT, hairLight); lastSyncedHairHex = hex; actions.previewHairColor(hex); return; }
     if (draggingSlider === "hair_light") { hairLight = Math.round(HAIR_L_MIN + t * (HAIR_L_MAX - HAIR_L_MIN)); const hex = hslToHex(hairHue, HAIR_SAT, hairLight); lastSyncedHairHex = hex; actions.previewHairColor(hex); return; }
     if (draggingSlider === "eye_hue") { eyeHue = Math.round(t * 360); const hex = hslToHex(eyeHue, EYE_SAT, eyeLight); lastSyncedEyeHex = hex; if (actions.previewEyeColor) actions.previewEyeColor(hex); return; }
@@ -146,7 +141,7 @@ window.GameUI = (function () {
       if (draggingSlider) { applySliderDrag(pt, actions); canvas.style.cursor = "grabbing"; return; }
       if (isDraggingList) { const dy = pt.y - dragStartY; if (Math.abs(dy) > 5) hasScrolled = true; modalScrollY = clamp(dragStartScrollY - dy / modalScale, 0, maxScrollY); canvas.style.cursor = "grab"; return; }
       const hb = hitTest(pt);
-      canvas.style.cursor = hb ? (hb.cursor || "pointer") : (getState().activeModal ? "default" : "crosshair");
+      canvas.style.cursor = hb ? (hb.cursor || "pointer") : (getState().activeModal ? "default" : "none");
     }
     function onPointerUp(pt) {
       if (!getState().inGame) return;
@@ -486,7 +481,7 @@ window.GameUI = (function () {
     const btnX = barX + barW - 76, btnY = barY + 8, btnW = 66, btnH = 36;
     ctx.fillStyle = isHover(btnX, btnY, btnW, btnH) ? "#1e293b" : "#162033"; rr(ctx, btnX, btnY, btnW, btnH, 8); ctx.fill();
     ctx.strokeStyle = curColor || "#334155"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = curColor || (isEye ? "#f05252" : "#efedf4"); rr(ctx, btnX + 10, btnY + 6, btnW - 20, 9, 4); ctx.fill();
+    ctx.fillStyle = curColor || (isEye ? "#643a36" : "#efedf4"); rr(ctx, btnX + 10, btnY + 6, btnW - 20, 9, 4); ctx.fill();
     ctx.textAlign = "center"; ctx.font = "bold 10px Segoe UI, sans-serif"; ctx.fillStyle = curColor ? "#e2e8f0" : "#64748b"; ctx.fillText(curColor ? "สีเดิม" : "ใช้สีเดิม", btnX + btnW / 2, btnY + 29);
     if (curColor) addHitbox(btnX, btnY, btnW, btnH, () => { if (isEye) { lastSyncedEyeHex = ""; actions.saveEyeColor ? actions.saveEyeColor("") : actions.equipItem("eye_color", ""); } else { lastSyncedHairHex = ""; actions.saveHairColor(""); } });
   }
@@ -527,13 +522,13 @@ window.GameUI = (function () {
     box(mx, my, mw, mh, 18, "rgba(0,0,0,0)", vGrad(ctx, my, mh, "#f7d58a", "#6d4a1c"), 2);
 
     // เมนูหมวดหมู่ด้านซ้าย
-    const TABS = [{ id: "hair", icon: "💇", label: "ทรงผม" }, { id: "eyes", icon: "👁", label: "ตา" }, { id: "clothes", icon: "👘", label: "ชุด" }, { id: "weapon", icon: "⚔️", label: "อาวุธ" }, { id: "skills", icon: "✨", label: "สกิล" }];
+    const TABS = [{ id: "hair", icon: "💇", label: "ทรงผม" }, { id: "eyes", icon: "👁", label: "ตา" }, { id: "skin", icon: "🎨", label: "สีผิว" }, { id: "clothes", icon: "👘", label: "ชุด" }, { id: "weapon", icon: "⚔️", label: "อาวุธ" }, { id: "skills", icon: "✨", label: "สกิล" }];
     TABS.forEach((t, i) => {
-      const x = mx + 10, y = my + 14 + i * 87, on = tab === t.id;
-      box(x, y, 62, 80, 12, on ? vGrad(ctx, y, 80, "#ffe6a6", "#c98d2b") : isHover(x, y, 62, 80) ? "#2a2444" : "#181430", on ? "#fff3cc" : "#332c52");
-      text(t.icon, x + 31, y + 41, 24, "#fff", "center");
-      text(t.label, x + 31, y + 66, 11, on ? "#331f02" : "#a9a2c9", "center");
-      addHitbox(x, y, 62, 80, () => actions.setWardrobeTab(t.id));
+      const x = mx + 10, y = my + 14 + i * 72, on = tab === t.id;
+      box(x, y, 62, 68, 12, on ? vGrad(ctx, y, 68, "#ffe6a6", "#c98d2b") : isHover(x, y, 62, 68) ? "#2a2444" : "#181430", on ? "#fff3cc" : "#332c52");
+      text(t.icon, x + 31, y + 35, 22, "#fff", "center");
+      text(t.label, x + 31, y + 57, 11, on ? "#331f02" : "#a9a2c9", "center");
+      addHitbox(x, y, 62, 68, () => actions.setWardrobeTab(t.id));
     });
 
     // เวทีตัวละคร
@@ -577,6 +572,19 @@ window.GameUI = (function () {
     const eyeStyle = eq.eye_style || "normal";
     let top = my + 56;
     if (tab === "hair" || tab === "eyes") { drawColorBar(ctx, rx, top - 42, rw + 8, st, tab === "hair" ? "hair" : "eye", actions); top += 60; }
+    if (tab === "skin") {
+      const tones = [["ดั้งเดิม", ""], ["ขาวอมชมพู", "#ffe0d6"], ["ขาวเหลือง", "#f8d9a8"], ["น้ำผึ้ง", "#e8b887"], ["แทน", "#cf9566"], ["น้ำตาล", "#a86f4a"], ["เข้ม", "#7a4c36"], ["ซีด", "#e9e4ee"], ["เอลฟ์ฟ้า", "#b7d3f2"], ["ออร์คเขียว", "#a9cf8a"], ["ปีศาจแดง", "#e58a7c"], ["ม่วง", "#c3a6dc"]];
+      tones.forEach(([name, hex], i) => {
+        const x = rx + (i % 4) * (rw / 4), y = top + Math.floor(i / 4) * 92, w = rw / 4 - 8, on = (eq.skin_color || "") === hex || (!hex && eq.skin_color === "#fde4d4");
+        box(x, y, w, 84, 10, on ? "#33284f" : "#181430", on ? "#f2c35b" : "#332c52", on ? 2 : 1);
+        box(x + w / 2 - 22, y + 12, 44, 40, 10, hex || "#fedabc", "#110c1b", 2);
+        text(name, x + w / 2, y + 72, 11, "#f6efe0", "center", w - 6);
+        addHitbox(x, y, w, 84, () => actions.saveSkinColor(hex));
+      });
+      if (st.modalNotice?.text) { box(rx, my + mh - 30, rw, 22, 8, st.modalNotice.isErr ? "#5c1b2a" : "#0f4d39"); text(st.modalNotice.text, rx + rw / 2, my + mh - 15, 11, "#fff", "center", rw - 12); }
+      ctx.restore();
+      return;
+    }
     if (tab === "skills") {
       const w = (rw - 8) / 2;
       [1, 2].forEach((idx) => {
@@ -649,6 +657,54 @@ window.GameUI = (function () {
     ctx.restore();
   }
 
+  function drawCrosshairTab(ctx, mx, my, mw) {
+    const XH = window.Crosshair, cfg = XH.get(), x = mx + 22, w = mw - 44;
+    const label = (s, lx, ly, align = "left", color = "#e2e8f0") => { ctx.textAlign = align; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = color; ctx.fillText(s, lx, ly); };
+    const box = (bx, by, bw, bh, fill, stroke) => { ctx.fillStyle = fill; rr(ctx, bx, by, bw, bh, 7); ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); } };
+
+    // ตัวอย่างบนพื้นหญ้า
+    box(x, my + 92, w, 68, "#3f7a3a");
+    XH.draw(ctx, mx + mw / 2, my + 126);
+    label(XH.NAMES[XH.STYLES.indexOf(cfg.style)], x + 10, my + 108, "left", "#fff");
+
+    const sw = w / XH.STYLES.length;
+    XH.STYLES.forEach((s, i) => {
+      const bx = x + i * sw + 2, by = my + 166, bw = sw - 4;
+      box(bx, by, bw, 42, isHover(bx, by, bw, 42) ? "#334155" : "#1e293b", cfg.style === s ? "#38bdf8" : null);
+      ctx.save(); ctx.translate(bx + bw / 2, by + 21); ctx.scale(0.65, 0.65); XH.draw(ctx, 0, 0, null, s); ctx.restore();
+      addHitbox(bx, by, bw, 42, () => XH.set("style", s));
+    });
+
+    const cw = w / XH.COLORS.length;
+    XH.COLORS.forEach((c, i) => {
+      const bx = x + i * cw + 3, by = my + 215, bw = cw - 6;
+      box(bx, by, bw, 24, c === "auto" ? "#475569" : c, cfg.color === c ? "#fff" : "#0f172a");
+      if (c === "auto") label("ออโต้", bx + bw / 2, by + 16, "center");
+      addHitbox(bx, by, bw, 24, () => XH.set("color", c));
+    });
+
+    [["size", "ขนาด", cfg.size], ["thick", "ความหนา", cfg.thick], ["alpha", "ความทึบ", `${cfg.alpha}%`]].forEach(([key, name, val], i) => {
+      const sy = my + 258 + i * 28, tx = x + 70, tw = w - 118, id = `xh_${key}`;
+      label(name, x, sy + 4); label(`${val}`, x + w, sy + 4, "right", "#38bdf8");
+      sliderRects[id] = { x: tx, y: sy - 3, w: tw, h: 7 };
+      box(tx, sy - 3, tw, 7, "#1e293b");
+      const fx = tx + tw * XH.ratio(key);
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(tx, sy - 3, fx - tx, 7);
+      ctx.fillStyle = "#fff"; ctx.fillRect(Math.round(fx) - 4, sy - 8, 8, 17);
+      addHitbox(tx - 8, sy - 13, tw + 16, 27, null, "ew-resize", id);
+    });
+
+    const bw = (w - 16) / 3, by = my + 344;
+    [[`ขอบดำ: ${cfg.outline ? "เปิด" : "ปิด"}`, cfg.outline, () => XH.set("outline", !cfg.outline)],
+     [`จุดกลาง: ${cfg.dot ? "เปิด" : "ปิด"}`, cfg.dot, () => XH.set("dot", !cfg.dot)],
+     ["คืนค่าเริ่มต้น", false, XH.reset]].forEach(([name, on, fn], i) => {
+      const bx = x + i * (bw + 8);
+      box(bx, by, bw, 30, on ? "#0369a1" : isHover(bx, by, bw, 30) ? "#334155" : "#1e293b");
+      label(name, bx + bw / 2, by + 19, "center");
+      addHitbox(bx, by, bw, 30, fn);
+    });
+  }
+
   function drawSettingsModal(ctx, canvas, st, actions) {
     const cw = canvas.logicalWidth || canvas.width, ch = canvas.logicalHeight || canvas.height;
     ctx.fillStyle = "rgba(3,7,18,0.62)"; ctx.fillRect(0, 0, cw, ch); addHitbox(0, 0, cw, ch, () => actions.closeModals(), "default");
@@ -657,11 +713,19 @@ window.GameUI = (function () {
     ctx.fillStyle = "rgba(12,18,32,0.98)"; rr(ctx, mx, my, mw, mh, 18); ctx.fill(); ctx.strokeStyle = "rgba(56,189,248,0.55)"; ctx.lineWidth = 1.8; ctx.stroke();
     ctx.fillStyle = "rgba(56,189,248,0.14)"; rr(ctx, mx + 22, my + 16, 34, 34, 10); ctx.fill(); drawGearIcon(ctx, mx + 39, my + 33, 9, "#38bdf8");
     ctx.textAlign = "left"; ctx.font = "bold 18px Segoe UI, sans-serif"; ctx.fillStyle = "#f8fafc"; ctx.fillText("Setting", mx + 66, my + 31);
-    ctx.font = "11px Segoe UI, sans-serif"; ctx.fillStyle = "#94a3b8"; ctx.fillText("ตั้งค่าเสียงและบัญชีผู้ใช้", mx + 66, my + 47);
+    ctx.font = "11px Segoe UI, sans-serif"; ctx.fillStyle = "#94a3b8"; ctx.fillText("ตั้งค่าเสียง เป้าเล็ง และบัญชีผู้ใช้", mx + 66, my + 47);
     const cx = mx + mw - 50, cy = my + 18, cs = 30;
     ctx.fillStyle = isHover(cx, cy, cs, cs) ? "#471923" : "rgba(30,41,59,0.9)"; rr(ctx, cx, cy, cs, cs, 9); ctx.fill(); drawCloseIcon(ctx, cx + cs / 2, cy + cs / 2, 10, "#e2e8f0");
     addHitbox(cx, cy, cs, cs, () => actions.closeModals());
 
+    [["audio", "เสียง"], ["aim", "เป้าเล็ง"]].forEach(([id, label], i) => {
+      const bw = (mw - 52) / 2, bx = mx + 22 + i * (bw + 8), by = my + 60, on = settingsTab === id;
+      ctx.fillStyle = on ? "#0369a1" : isHover(bx, by, bw, 26) ? "#334155" : "#1e293b"; rr(ctx, bx, by, bw, 26, 8); ctx.fill();
+      ctx.textAlign = "center"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillStyle = "#f8fafc"; ctx.fillText(label, bx + bw / 2, by + 17);
+      addHitbox(bx, by, bw, 26, () => { settingsTab = id; });
+    });
+    if (settingsTab === "aim") drawCrosshairTab(ctx, mx, my, mw);
+    else {
     const mutX = mx + 22, mutY = my + 92, mutW = mw - 44, mutH = 48;
     ctx.fillStyle = st.isMuted ? "rgba(69,20,30,0.52)" : "rgba(15,23,42,0.92)"; rr(ctx, mutX, mutY, mutW, mutH, 12); ctx.fill();
     drawSpeakerIcon(ctx, mutX + 24, mutY + mutH / 2, 9, st.isMuted ? "#f87171" : "#38bdf8", st.isMuted);
@@ -688,6 +752,7 @@ window.GameUI = (function () {
     drawSlider(my + 152, "เพลงแผนที่", st.volMain, "main", "#38bdf8", "main");
     drawSlider(my + 218, "เพลงสนามต่อสู้", st.volBattle, "battle", "#e879f9", "battle");
     drawSlider(my + 284, "เสียงเอฟเฟกต์ (SFX)", st.volSfx, "sfx", "#4ade80", "sfx");
+    }
 
     const accX = mx + 22, accY = my + 386, accW = mw - 44, accH = 52;
     ctx.fillStyle = "rgba(15,23,42,0.90)"; rr(ctx, accX, accY, accW, accH, 12); ctx.fill();

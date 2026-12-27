@@ -756,6 +756,12 @@ window.PixelMap = (function () {
     drawCrates(c, 256, 354);
     drawCrates(c, 526, 354);
 
+    // ประตูดันเจียนหน้าบ้านแดงฝั่งขวาล่าง (ต้องตรงกับ gateX/gateY ใน Server/dungeon.go)
+    ellipse(c, 596, 538, 18, 9, "#2e303a");
+    ellipse(c, 596, 538, 14, 7, "#5b21b6");
+    ellipse(c, 596, 538, 9, 4, "#a78bfa");
+    drawSignpost(c, 626, 540);
+
     // น้ำพุ & โคมไฟ
     drawFountain(c, cx, 392);
     drawLantern(c, 352 + ox, 212 + oy, animData.lights);
@@ -825,11 +831,11 @@ window.PixelMap = (function () {
       badge: "วาร์ปไปแมพอื่น",
       x: 442 * 3,
       footY: 414 * 3,
-      hair: "high_ponytail",
+      hair: "ribbon_pony",
       hair_color: "#f5e1a4",
-      clothes: "outfit_mage",
+      clothes: "outfit_seifuku",
       weapon: "",
-      eye_style: "sparkle",
+      eye_style: "starry",
       eye_color: "#38bdf8",
     });
 
@@ -1161,6 +1167,54 @@ window.PixelMap = (function () {
     });
   }
 
+  // ดันเจียน: วาดจากตาราง collision ที่เซิร์ฟเวอร์สุ่ม (1 ช่อง = 10px โลก)
+  let dungeonInfo = null;
+  const DUNGEON_COLORS = {
+    stone: { floor: ["#8b8f9c", "#7f8390"], line: "#6b6f7c", face: "#4a4d5a", top: "#2e303a", edge: "#a9adba", void: "#17181f" },
+    ice: { floor: ["#cfeaf7", "#bfe0f2"], line: "#9cc8e0", face: "#4f86b0", top: "#2f5a80", edge: "#e8f8ff", void: "#132638" },
+    lava: { floor: ["#6e4a45", "#63413e"], line: "#4f302f", face: "#8f3b25", top: "#3a1c1b", edge: "#f97316", void: "#1c0c0c" },
+    forest: { floor: ["#7a9a58", "#6f8f50"], line: "#5d7a43", face: "#3f5a34", top: "#27402a", edge: "#a3c779", void: "#101d14" },
+  };
+
+  function buildDungeon(c, imgData, GW, GH, mapData) {
+    const d = imgData.data, grid = mapData.collision, col = DUNGEON_COLORS[mapData.dungeon.color] || DUNGEON_COLORS.stone;
+    dungeonInfo = mapData.dungeon;
+    animData = { id: mapData.id, theme: "dungeon", ripples: [], lights: [], chimneys: [], sparkles: [], fountain: null };
+    const open = (x, y) => grid[Math.floor((y * 3) / 10)]?.[Math.floor((x * 3) / 10)] === "0";
+    for (let y = 0; y < GH; y++) {
+      for (let x = 0; x < GW; x++) {
+        const h = hash2(x, y, 31);
+        let hex;
+        if (open(x, y)) {
+          const row = Math.floor(y / 12), bx = (x + (row % 2) * 8) % 16;
+          hex = y % 12 === 0 || bx === 0 ? col.line : col.floor[hash2(Math.floor((x + (row % 2) * 8) / 16), row, 5) < 0.5 ? 0 : 1];
+          if (h > 0.985) hex = col.line;
+        } else if (open(x, y + 14)) {
+          hex = y % 5 === 0 || (x + (Math.floor(y / 5) % 2) * 5) % 10 === 0 ? col.top : col.face;
+          if (open(x, y + 1)) hex = col.top;
+        } else if (open(x, y + 17) || open(x - 4, y) || open(x + 4, y) || open(x, y - 4)) {
+          hex = h > 0.9 ? col.edge : col.top;
+        } else hex = h > 0.997 ? col.top : col.void;
+        const [r, g, b] = hexToRgb(hex);
+        setPx(d, GW, GH, x, y, r, g, b);
+      }
+    }
+    c.putImageData(imgData, 0, 0);
+  }
+
+  function addChest() {
+    if (!dungeonInfo) return;
+    const x = Math.round(dungeonInfo.chest_x / 3), y = Math.round(dungeonInfo.chest_y / 3);
+    const c = propCtx(x - 14, y - 22, x + 14, y + 6, y + 4);
+    shadowEllipse(c, x, y + 1, 13, 4);
+    rect(c, x - 12, y - 16, 24, 17, "#110c1b");
+    rect(c, x - 11, y - 15, 22, 6, "#b7703a");
+    rect(c, x - 11, y - 8, 22, 8, "#8a4f27");
+    rect(c, x - 8, y - 15, 3, 15, "#fbbf24");
+    rect(c, x + 5, y - 15, 3, 15, "#fbbf24");
+    rect(c, x - 2, y - 10, 4, 5, "#fde047");
+  }
+
   function build(mapData) {
     activeTrees = [];
     activeProps = [];
@@ -1175,7 +1229,9 @@ window.PixelMap = (function () {
     off.height = GH;
     const c = off.getContext("2d"),
       imgData = c.createImageData(GW, GH);
+    dungeonInfo = null;
     if (mapData.id === "town") buildTown(c, imgData, GW, GH);
+    else if (mapData.theme === "dungeon") buildDungeon(c, imgData, GW, GH, mapData);
     else buildField(c, imgData, GW, GH, mapData);
     // ผูกแสงเข้ากับสิ่งปลูกสร้าง/โคมที่เป็นต้นแสง (ที่เหลือเป็นแสงบนพื้น)
     animData.lights = animData.lights.filter((lt) => {
@@ -1326,27 +1382,7 @@ window.PixelMap = (function () {
       vy1 = (cam ? cam.y + cam.h : 9999) + 120;
     ctx.save();
     if (layer === "ground") {
-      (mapData.warps || []).forEach((w) => {
-        const isIce = w.to === "snowfield" || w.to === "glacier";
-        ctx.strokeStyle = isIce ? "#38bdf8" : "#c084fc";
-        ctx.fillStyle = isIce ? "rgba(56,189,248,0.28)" : "rgba(168,85,247,0.3)";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.ellipse(w.x, w.y, w.r, w.r * 0.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        const r = w.r * ((t * 0.8) % 1);
-        ctx.beginPath();
-        ctx.ellipse(w.x, w.y, r, r * 0.5, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.font = "bold 14px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
-        ctx.strokeStyle = "rgba(10,15,28,0.85)";
-        ctx.lineWidth = 4;
-        ctx.strokeText(`ไป${mapNames[w.to] || w.to}`, w.x, w.y - w.r);
-        ctx.fillStyle = isIce ? "#e0f2fe" : "#f3e8ff";
-        ctx.fillText(`ไป${mapNames[w.to] || w.to}`, w.x, w.y - w.r);
-      });
+      (mapData.warps || []).forEach((w) => window.PortalFX.drawGround(ctx, w, `ไป${mapNames[w.to] || w.to}`));
       animData.ripples.forEach((rp) => {
         if (rp.x < vx0 || rp.x > vx1 || rp.y < vy0 || rp.y > vy1) return;
         ctx.fillStyle = `rgba(224,242,254,${0.22 + 0.45 * (Math.sin(t * 2.5 + rp.phase) * 0.5 + 0.5)})`;
@@ -1376,5 +1412,6 @@ window.PixelMap = (function () {
     ctx.restore();
   }
 
-  return { build, drawAnimatedOverlay, drawMinimapOverlay, isSolid, getTrees: () => activeTrees, getProps: () => activeProps, drawLights, getNpcs: () => activeNpcs };
+  return {
+    addChest, build, drawAnimatedOverlay, drawMinimapOverlay, isSolid, getTrees: () => activeTrees, getProps: () => activeProps, drawLights, getNpcs: () => activeNpcs };
 })();

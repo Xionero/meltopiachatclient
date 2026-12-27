@@ -201,8 +201,8 @@ window.GameBattle = (function () {
       uid: nextMobUid++,
       id: def.id,
       name: def.name,
-      hp: def.max_hp,
-      max_hp: def.max_hp,
+      hp: window.GameDungeon?.maxHP(def) ?? def.max_hp,
+      max_hp: window.GameDungeon?.maxHP(def) ?? def.max_hp,
       atk: def.atk,
       def: def.def || 0,
       mdef: def.mdef || 0,
@@ -347,7 +347,7 @@ window.GameBattle = (function () {
         vfxList.push({ kind: "mobdeath", id: m.id, size: m.size, x: cx, y: m.y + m.size, timer: 0, duration: 0.6 });
 
         // ปล่อยลูกแก้วแสง EXP + Gold เฉพาะมอนที่ตายใกล้จอเรา
-        if (lastMeX === null || Math.hypot(cx - lastMeX, cy - lastMeY) <= 760) {
+        if (!window.GameDungeon?.inside && (lastMeX === null || Math.hypot(cx - lastMeX, cy - lastMeY) <= 760)) {
           const isBoss = m.max_hp >= 1000;
           const expCount = isBoss ? 6 : 2;
           const goldCount = isBoss ? 6 : 2;

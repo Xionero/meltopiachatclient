@@ -71,7 +71,7 @@ window.GameRenderer = (function () {
     }
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(cv, 10, 12, 46, 36, Math.round(x), Math.round(y + 4), Math.round(size), Math.round(size * 0.78));
+    ctx.drawImage(cv, 10, 10, 46, 36, Math.round(x), Math.round(y + 4), Math.round(size), Math.round(size * 0.78));
     ctx.restore();
   }
 
@@ -111,11 +111,15 @@ window.GameRenderer = (function () {
         c.translate(SIZE, 0);
         c.scale(-1, 1);
       }
+      c.translate(0, -window.SpriteClothes.getLift(clothesId));
+      c.save();
+      c.translate(0, upperHop - window.SpriteClothes.getLift(clothesId));
+      if (hairId) window.SpriteHair.drawBack(c, hairId, hp, hairColor, sp);
+      c.restore();
       window.SpriteClothes.drawLegs(c, clothesId, sp, step, isMoving);
       c.save();
       c.translate(0, upperHop);
       window.SpriteClothes.drawBack(c, clothesId);
-      if (hairId) window.SpriteHair.drawBack(c, hairId, hp);
       window.SpriteClothes.setWeaponArm(hideBoth ? { hideBothArms: true } : { hideRightArm: true, balanceOut: !!balanceOut });
       try {
         window.SpriteClothes.drawTorso(c, clothesId, sp);
@@ -123,9 +127,10 @@ window.GameRenderer = (function () {
       } finally {
         window.SpriteClothes.setWeaponArm(null);
       }
-      drawHeadBase(c, sp);
-      if (hairId) window.SpriteHair.drawFront(c, hairId, hp);
+      drawHeadBase(c, sp, clothesId ? 37 : 41);
+      if (hairId) window.SpriteHair.drawFront(c, hairId, hp, hairColor, sp);
       drawEyesAndMouth(c, sp, ep, eyeStyle);
+      if (hairId) window.SpriteHair.drawStrands(c, hairId, hairColor);
       c.restore();
       c.restore();
       weaponCharCache.set(key, off);
@@ -159,6 +164,13 @@ window.GameRenderer = (function () {
     for (let i = 0; i <= steps; i++) {
       c.fillStyle = i >= steps - 1 ? armPal.cuff : armPal.sleeve;
       c.fillRect(Math.round(sx + ((hx - sx) * i) / steps), Math.round(sy + ((hy - sy) * i) / steps), 2, 2);
+    }
+    const at = (i) => [Math.round(sx + ((hx - sx) * i) / steps), Math.round(sy + ((hy - sy) * i) / steps)];
+    if (armPal.shade) for (let i = 0; i < steps - 1; i++) { const [x, y] = at(i); c.fillStyle = armPal.shade; c.fillRect(x, y + 1, 2, 1); }
+    if (armPal.metal) {
+      const [ex, ey] = at(Math.round(steps / 2));
+      c.fillStyle = armPal.outline; c.fillRect(ex, ey - 1, 1, 4);
+      c.fillStyle = "#e8ecf2"; c.fillRect(ex + 1, ey, 1, 1);
     }
   }
 
@@ -216,9 +228,9 @@ window.GameRenderer = (function () {
     const finalAngle = aimAngle + swingOffset;
     const recoil = isMe && wState && (isWand || isBow) ? (wState.staffRecoil || 0) * (isBow ? 0.5 : 1.4) : 0;
     const isSwingingSword = !isWand && !isBow && isMe && wState && wState.swingActive;
-    const armLenUnits = Math.max(2.5, (isBow ? 4.0 : 6.0) + (isSwingingSword ? 1.0 : 0) - recoil);
+    const armLenUnits = Math.max(2.5, (isBow ? 4.0 : 4.8) + (isSwingingSword ? 1.0 : 0) - recoil);
     const armAngle = aimAngle + (isSwingingSword ? Math.max(-1.25, Math.min(1.25, swingOffset * 0.55)) : aimLeft ? -0.16 : 0.16);
-    const sx = ARM_ORIGIN + (isBow ? (aimLeft ? 10 : 20) : aimLeft ? 17 : 13),
+    const sx = ARM_ORIGIN + (isBow ? (aimLeft ? 10 : 20) : aimLeft ? 20 : 10),
       sy = ARM_ORIGIN + 22;
     const hx = Math.round(sx + Math.cos(armAngle) * armLenUnits),
       hy = Math.round(sy + Math.sin(armAngle) * armLenUnits);
@@ -246,6 +258,7 @@ window.GameRenderer = (function () {
     ctx.restore();
   }
 
+  let walkHop = 0;
   function drawBowTwoHanded(ctx, st, wp, footX, shadowY, drawSize, pose, aimAngle, aimLeft, wState, isMe, pEquipped, isMoving) {
     const ws = drawSize / 120,
       u = drawSize / 32,
@@ -290,7 +303,7 @@ window.GameRenderer = (function () {
     ctx.rotate(pose.tilt);
     ctx.scale(pose.scaleX, pose.scaleY);
     const gridLeft = -drawSize / 2 - ARM_ORIGIN * u,
-      gridTop = -drawSize + Math.round(8 * ws) + pose.offY + idleShift * u - ARM_ORIGIN * u,
+      gridTop = -drawSize + Math.round(8 * ws) + pose.offY + (walkHop / 2 + idleShift - (window.SpriteClothes.getLift?.(pEquipped.clothes) || 0) / 2) * u - ARM_ORIGIN * u,
       gridDrawSize = ARM_GRID * u;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(pixelArmCanvas, Math.round(gridLeft), Math.round(gridTop), Math.round(gridDrawSize), Math.round(gridDrawSize));
@@ -383,7 +396,7 @@ window.GameRenderer = (function () {
     ctx.rotate(pose.tilt);
     ctx.scale(pose.scaleX, pose.scaleY);
     const gridLeft = -drawSize / 2 - ARM_ORIGIN * u,
-      gridTop = -drawSize + Math.round(8 * ws) + pose.offY + idleShift * u - ARM_ORIGIN * u,
+      gridTop = -drawSize + Math.round(8 * ws) + pose.offY + (walkHop / 2 + idleShift - (window.SpriteClothes.getLift?.(pEquipped.clothes) || 0) / 2) * u - ARM_ORIGIN * u,
       gridDrawSize = ARM_GRID * u;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(pixelArmCanvas, Math.round(gridLeft), Math.round(gridTop), Math.round(gridDrawSize), Math.round(gridDrawSize));
@@ -658,6 +671,7 @@ window.GameRenderer = (function () {
   }
 
   function drawPlayer(ctx, p, st) {
+    walkHop = p.is_moving ? window.SpriteClothes.getWalkStep(p.walkFrame, p.dir).hop || 0 : 0;
     const dx = Math.round(p.x),
       dy = Math.round(p.y),
       drawSize = st.drawSize,
@@ -1023,31 +1037,7 @@ window.GameRenderer = (function () {
     if (!world.aimPoint || !world.aimActive || world.activeModal) return;
     const eqId = world.equipped?.weapon || "",
       wp = eqId ? (world.weaponCatalog || []).find((w) => w.id === eqId) : null;
-    const isWand = wp && wp.type === "wand",
-      isBow = wp && wp.type === "bow",
-      x = world.aimPoint.x,
-      y = world.aimPoint.y;
-    const color = isBow ? "#4ade80" : isWand ? "#38bdf8" : "#fbbf24",
-      r = isWand || isBow ? 11 : 8,
-      g = isWand || isBow ? 15 : 12;
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.72;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x - g, y);
-    ctx.lineTo(x - 4, y);
-    ctx.moveTo(x + 4, y);
-    ctx.lineTo(x + g, y);
-    ctx.moveTo(x, y - g);
-    ctx.lineTo(x, y - 4);
-    ctx.moveTo(x, y + 4);
-    ctx.lineTo(x, y + g);
-    ctx.stroke();
-    ctx.restore();
+    window.Crosshair.draw(ctx, world.aimPoint.x, world.aimPoint.y, wp?.type);
   }
   // ---------- เส้นไกด์เล็งบนมือถือ (ระยะ/รูปทรงต้องตรงกับ doAttack ใน Server/game.go) ----------
   function drawAimGuide(ctx, world, skill) {
@@ -1272,9 +1262,12 @@ window.GameRenderer = (function () {
     const npcs = window.PixelMap && window.PixelMap.getNpcs ? window.PixelMap.getNpcs() : [];
     npcs.forEach((npc) => drawables.push({ kind: "npc", footY: npc.footY, data: npc }));
 
+    (world.mapData?.warps || []).forEach((w) => drawables.push({ kind: "portal", footY: w.y - 10, data: w }));
+
     drawables.sort((a, b) => a.footY - b.footY);
     drawables.forEach((it) => {
-      if (it.kind === "monster") drawMonster(ctx, it.data);
+      if (it.kind === "portal") window.PortalFX.drawGate(ctx, it.data);
+      else if (it.kind === "monster") drawMonster(ctx, it.data);
       else if (it.kind === "player") drawPlayer(ctx, it.data, world);
       else if (it.kind === "npc") drawNpc(ctx, it.data, world, me && Math.hypot(meCx - it.data.x, meFootY - it.data.footY) <= 135);
       else {

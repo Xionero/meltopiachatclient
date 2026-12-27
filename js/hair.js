@@ -1,65 +1,59 @@
 // sprite_hair.js — Separate Hair Data & Renderer (Auto-thinned crisp 1-block outline)
 window.SpriteHair = (function () {
-  const ACCESSORY_COLORS = window.GameData.accessoryColors;
+  
 
+  const HAIRSTYLES = window.GameData.hairArt;
+  const dyeCache = new Map();
 
-  const HAIRSTYLES = window.GameData.hair;
-
-  function drawLayer(ctx, hairId, side, hp) {
-    const def = HAIRSTYLES[hairId];
-    if (!def) return;
-    const map = def[side];
-    if (!map) return;
-
-    const { BASE_PALETTE, px, block } = window.SpriteBase;
-    const getCol = (ch) => ACCESSORY_COLORS[ch] || hp[ch] || BASE_PALETTE[ch];
-
-    if (def.format === "64") {
-      for (const [yStr, encoded] of Object.entries(map)) {
-        const y = Number(yStr), sep = encoded.indexOf(":");
-        const startX = sep >= 0 ? Number(encoded.slice(0, sep)) : 0;
-        const chars = sep >= 0 ? encoded.slice(sep + 1) : encoded;
-        for (let i = 0; i < chars.length; i++) {
-          const ch = chars[i]; if (!ch || ch === ".") continue;
-          const col = getCol(ch); if (col) px(ctx, startX + i, y, col);
-        }
-      }
-      return;
-    }
-
-    // ลดขอบ b ที่ซ้อนหนา (bb/bbb) ให้เหลือเส้นบางคม 1 เม็ดอัตโนมัติ
-    const P = 16, G = 64; // รองรับผมที่ล้นกรอบด้านละ 16 ช่อง
-    const grid = Array.from({ length: G }, () => new Array(G).fill(null));
-    for (const [yStr, row] of Object.entries(map)) {
-      const y = Number(yStr) + P; if (y < 0 || y >= G) continue;
-      const sep = row.indexOf(":");
-      const startX = sep >= 0 ? Number(row.slice(0, sep)) : 0;
-      const chars = sep >= 0 ? row.slice(sep + 1) : row;
-      for (let i = 0; i < chars.length; i++) {
-        const ch = chars[i]; if (!ch || ch === ".") continue;
-        const x = startX + i + P; if (x >= 0 && x < G) grid[y][x] = ch;
-      }
-    }
-    const isEmpty = (x, y) => (x < 0 || x >= G || y < 0 || y >= G || !grid[y][x]);
-    const pickFill = (x, y) => {
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy;
-        if (nx >= 0 && nx < G && ny >= 0 && ny < G && grid[ny][nx] && grid[ny][nx] !== "b") return grid[ny][nx];
-      }
-      return "a";
+  // ย้อมสี: เปลี่ยนเฉดตามสีที่เลือก แต่รักษาความอ่อน-เข้มของลายเส้นเดิม
+  function dyedColors(id, def, dye) {
+    const raw = (dye || "").toLowerCase();
+    const use = /^#[0-9a-f]{6}$/.test(raw) && raw !== "#efedf4";
+    const key = id + (use ? raw : "");
+    if (dyeCache.has(key)) return dyeCache.get(key);
+    const hsl = (hex) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+      let h = 0;
+      if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l * 100];
     };
-    for (let y = 0; y < G; y++) {
-      for (let x = 0; x < G; x++) {
-        let ch = grid[y][x]; if (!ch) continue;
-        if (!def.raw && ch === "b" && !isEmpty(x - 1, y) && !isEmpty(x + 1, y) && !isEmpty(x, y - 1) && !isEmpty(x, y + 1)) ch = pickFill(x, y);
-        const col = getCol(ch); if (col) block(ctx, (x - P) * 2, (y - P) * 2, 2, 2, col);
+    const out = {};
+    const ls = Object.values(def.colors).filter((c) => c[1]).map((c) => hsl(c[0])[2]).sort((a, b) => a - b);
+    const mid = ls[ls.length >> 1] || 50;
+    for (const [ch, [hex, canDye]] of Object.entries(def.colors)) {
+      if (!use || !canDye) { out[ch] = hex; continue; }
+      const [h, s, l] = hsl(raw);
+      const nl = Math.max(5, Math.min(97, l + (hsl(hex)[2] - mid)));
+      out[ch] = `hsl(${h.toFixed(0)},${(Math.min(s, 0.62) * 100).toFixed(0)}%,${nl.toFixed(0)}%)`;
+    }
+    if (dyeCache.size > 200) dyeCache.clear();
+    dyeCache.set(key, out);
+    return out;
+  }
+
+  function drawArt(ctx, id, def, side, dye, sp, strandsOnly) {
+    const { px, makeSkinPal } = window.SpriteBase;
+    const skin = sp || makeSkinPal(""), colors = dyedColors(id, def, dye);
+    for (const [yStr, enc] of Object.entries(def[side])) {
+      const i = enc.indexOf(":"), x0 = Number(enc.slice(0, i)), y = Number(yStr);
+      for (let k = i + 1; k < enc.length; k++) {
+        const ch = enc[k]; if (ch === "." || ((strandsOnly || y >= 40) && "ejp".includes(ch))) continue;
+        px(ctx, x0 + k - i - 1, y, ch === "e" || ch === "j" || ch === "p" ? skin[ch] : colors[ch]);
       }
     }
   }
 
+  function drawLayer(ctx, hairId, side, dye, sp, strandsOnly) {
+    const def = HAIRSTYLES[hairId];
+    if (def) drawArt(ctx, hairId, def, side, dye, sp, strandsOnly);
+  }
+
   return {
     IDS: Object.keys(HAIRSTYLES),
-    drawBack: (ctx, hairId, hp) => drawLayer(ctx, hairId, "back", hp),
-    drawFront: (ctx, hairId, hp) => drawLayer(ctx, hairId, "front", hp)
+    drawBack: (ctx, hairId, hp, dye, sp) => drawLayer(ctx, hairId, "back", dye, sp),
+    drawFront: (ctx, hairId, hp, dye, sp) => drawLayer(ctx, hairId, "front", dye, sp),
+    // วาดเส้นผมทับหน้าอีกรอบ (ไม่รวมเงาผิว) หน้าม้าจะได้บังคิ้ว/ตาตามธรรมชาติ
+    drawStrands: (ctx, hairId, dye) => drawLayer(ctx, hairId, "front", dye, null, true)
   };
 })();

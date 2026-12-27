@@ -12,7 +12,7 @@ window.ChibiSprite = (function () {
     const hairCol = eq.hair_color || "#efedf4";
     const clothesId = Clothes.IDS.includes(eq.clothes) ? eq.clothes : "";
     const eyeStyle = Base.EYE_STYLES.includes(eq.eye_style) ? eq.eye_style : "normal";
-    const eyeCol = eq.eye_color || "#f05252";
+    const eyeCol = eq.eye_color || "";
     const skinCol = eq.skin_color || "#ffe7d5";
 
     const wf = isMoving ? (walkFrame % Clothes.WALK_STEPS.length) : 0;
@@ -35,9 +35,10 @@ window.ChibiSprite = (function () {
       : { hop: 0, armSwing: 0 };
 
     // 1. ผมหลัง -> 2. ผ้าคลุม -> 3. ขา -> 4. ลำตัว -> 5. แขน -> 6. หัวกลมมีหู (เหมือนใน hair_editor 100%) -> 7. ผมหน้า -> 8. ตา
+    ctx.translate(0, -Clothes.getLift(clothesId));
     ctx.save();
     ctx.translate(0, step.hop);
-    Hair.drawBack(ctx, hairId, hp);
+    Hair.drawBack(ctx, hairId, hp, eq.hair_color, sp);
     Clothes.drawBack(ctx, clothesId);
     ctx.restore();
     Clothes.drawLegs(ctx, clothesId, sp, step, isMoving);
@@ -45,9 +46,10 @@ window.ChibiSprite = (function () {
     ctx.translate(0, step.hop); // เด้งเฉพาะช่วงบน เท้าติดพื้น
     Clothes.drawTorso(ctx, clothesId, sp);
     Clothes.drawArms(ctx, clothesId, sp, step.armSwing);
-    Base.drawHeadBase(ctx, sp);
-    Hair.drawFront(ctx, hairId, hp);
+    Base.drawHeadBase(ctx, sp, clothesId ? 37 : 41);
+    Hair.drawFront(ctx, hairId, hp, eq.hair_color, sp);
     Base.drawEyesAndMouth(ctx, sp, ep, eyeStyle);
+    Hair.drawStrands(ctx, hairId, eq.hair_color);
     ctx.restore();
 
     frameCache.set(key, cv);
@@ -86,7 +88,7 @@ window.ChibiSprite = (function () {
     const frame = renderFrameCanvas(eq || {}, false, 0);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(frame, M + 4, M, 56, 56, Math.round(pxPos + 2), Math.round(pyPos + 2), Math.round(ps - 4), Math.round(ps - 4));
+    ctx.drawImage(frame, M, M - 8, 64, 64, Math.round(pxPos + 2), Math.round(pyPos + 2), Math.round(ps - 4), Math.round(ps - 4));
     ctx.restore();
   }
 
@@ -100,36 +102,40 @@ window.ChibiSprite = (function () {
     cv.height = Base.SIZE;
     const c = cv.getContext("2d");
     c.imageSmoothingEnabled = false;
+    if (slot === "hair") { cv.width = cv.height = 80; c.translate(8, 10); }
+    if (slot === "clothes") cv.height = 72;
 
     const sp = Base.makeSkinPal(eq?.skin_color || "#ffe7d5");
-    const ep = Base.makeEyePal(eq?.eye_color || "#f05252");
+    const ep = Base.makeEyePal(eq?.eye_color || "");
     const eyeStyle = Base.EYE_STYLES.includes(eq?.eye_style) ? eq.eye_style : "normal";
     const idleStep = { hop: 0, armSwing: 0 };
 
     if (slot === "hair" && Hair.IDS.includes(itemId)) {
       const hp = Base.makeHairPal(eq?.hair_color || "#efedf4");
-      Hair.drawBack(c, itemId, hp);
+      Hair.drawBack(c, itemId, hp, eq?.hair_color, sp);
       Base.drawHeadBase(c, sp);
-      Hair.drawFront(c, itemId, hp);
+      Hair.drawFront(c, itemId, hp, eq?.hair_color, sp);
       Base.drawEyesAndMouth(c, sp, ep, eyeStyle);
+    Hair.drawStrands(c, itemId, eq?.hair_color);
 
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(cv, 0, 0, 64, 52, Math.round(x), Math.round(y + size * 0.08), Math.round(size), Math.round(size * (52 / 64)));
+      ctx.drawImage(cv, 0, 0, 80, 72, Math.round(x), Math.round(y + size * 0.05), Math.round(size), Math.round(size * (72 / 80)));
       ctx.restore();
     } else if (slot === "eyes" && Base.EYE_STYLES.includes(itemId)) {
       const hairId = Hair.IDS.includes(eq?.hair) ? eq.hair : "";
       const hp = Base.makeHairPal(eq?.hair_color || "#efedf4");
-      Hair.drawBack(c, hairId, hp);
+      Hair.drawBack(c, hairId, hp, eq?.hair_color, sp);
       Base.drawHeadBase(c, sp);
-      Hair.drawFront(c, hairId, hp);
+      Hair.drawFront(c, hairId, hp, eq?.hair_color, sp);
       Base.drawEyesAndMouth(c, sp, ep, itemId);
+    Hair.drawStrands(c, hairId, eq?.hair_color);
 
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       const cw = 46, ch = 38;
       const drawH = size * (ch / cw);
-      ctx.drawImage(cv, 9, 8, cw, ch, Math.round(x), Math.round(y + (size - drawH) / 2), Math.round(size), Math.round(drawH));
+      ctx.drawImage(cv, 9, 6, cw, ch, Math.round(x), Math.round(y + (size - drawH) / 2), Math.round(size), Math.round(drawH));
       ctx.restore();
     } else if (slot === "clothes" && Clothes.IDS.includes(itemId)) {
       Clothes.drawBack(c, itemId);
@@ -139,9 +145,9 @@ window.ChibiSprite = (function () {
 
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      const aspectW = 36, aspectH = 24;
+      const aspectW = 38, aspectH = 32;
       const drawH = size * (aspectH / aspectW);
-      ctx.drawImage(cv, 14, 40, aspectW, aspectH, Math.round(x), Math.round(y + (size - drawH) / 2), Math.round(size), Math.round(drawH));
+      ctx.drawImage(cv, 14, 38, aspectW, aspectH, Math.round(x), Math.round(y + (size - drawH) / 2), Math.round(size), Math.round(drawH));
       ctx.restore();
     }
   }

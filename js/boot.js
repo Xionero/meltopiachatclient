@@ -1,18 +1,18 @@
 // โหลด JSON ทั้งหมดใน data/ เข้า window.GameData ก่อน แล้วค่อยโหลดสคริปต์เกมตามลำดับ
 (async function () {
-  const V = "68";
+  const V = "90";
   const load = async (path) => {
     const res = await fetch(`data/${path}.json?v=${V}`);
     if (!res.ok) throw new Error(`โหลด data/${path}.json ไม่ได้ (${res.status})`);
     return res.json();
   };
   try {
-    const [character, hair, outfits, monsters, skills, weapons] = await Promise.all(
-      ["character", "hair", "outfits", "monsters", "skills", "weapons"].map(load)
+    const [character, outfits, monsters, skills, weapons, bodyArt, hairArt, faces] = await Promise.all(
+      ["character", "outfits", "monsters", "skills", "weapons", "body", "hair_art", "faces"].map(load)
     );
-    const data = { ...character, ...skills, hair, outfits, monsters, weapons };
+    const data = { ...character, ...skills, outfits, monsters, weapons, bodyArt, hairArt, faces };
     window.GameData = data;
-    for (const name of ["base","hair","clothes","chibi","weapons","monsters","skills","thai","map","renderer","ui_canvas","battle","net","main"]) {
+    for (const name of ["base","hair","clothes","chibi","weapons","monsters","skills","thai","portal","crosshair","map","dungeon","renderer","ui_canvas","battle","net","main"]) {
       const el = document.createElement("script");
       el.src = `js/${name}.js?v=${V}`;
       el.async = false;

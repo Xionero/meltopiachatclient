@@ -25,12 +25,12 @@ let itemCatalog = [],
    playerGold = 0,
   playerCash = 0;
 let equipped = {
-  hair: "cute_bob",
+  hair: "hime_blossom",
   hair_color: "#3a3845",
   clothes: "outfit_seifuku",
   weapon: "bamboo_sword",
   eye_style: "normal",
-  eye_color: "#4a3728",
+  eye_color: "",
   skin_color: "#fde4d4",
 };
 let effectiveStats = { atk: 10, magic: 10, def: 5, mdef: 5, speed: 100, cast: 100 };
@@ -156,8 +156,8 @@ async function loadItemsCatalog() {
     const res = await fetch(`${SERVER_URL}/api/items`);
     if (res.ok) itemCatalog = await res.json();
   } catch (e) {}
-  if (!itemCatalog.some((x) => x.slot === "hair" && x.id === equipped.hair)) equipped.hair = "cute_bob";
-  if (!itemCatalog.some((x) => x.slot === "clothes" && x.id === equipped.clothes)) equipped.clothes = "outfit_penguin";
+  if (!itemCatalog.some((x) => x.slot === "hair" && x.id === equipped.hair)) equipped.hair = "hime_blossom";
+  if (!itemCatalog.some((x) => x.slot === "clothes" && x.id === equipped.clothes)) equipped.clothes = "outfit_seifuku";
 }
 
 async function loadWeaponsCatalog() {
@@ -209,6 +209,25 @@ async function saveHairColor(c) {
       if (me) me.equipped = { ...equipped };
     }
     showModalNotice(c ? "บันทึกสีผมแล้ว!" : "คืนค่าสีผมเดิมแล้ว!", false);
+  } catch (e) {
+    showModalNotice("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้", true);
+  }
+}
+async function saveSkinColor(c) {
+  c = (c || "").toLowerCase();
+  equipped = { ...equipped, skin_color: c };
+  const me = players.get(myKey);
+  if (me) me.equipped = { ...equipped };
+  if (!session) return;
+  try {
+    const res = await fetch(`${SERVER_URL}/api/equip`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: session.token, slot: "skin_color", item_id: c }),
+    });
+    const data = await res.json();
+    if (!res.ok) return showModalNotice(data.error || "บันทึกสีผิวไม่สำเร็จ", true);
+    showModalNotice("บันทึกสีผิวแล้ว!", false);
   } catch (e) {
     showModalNotice("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้", true);
   }
@@ -522,9 +541,9 @@ async function doLogin() {
     playerExp = data.exp ?? 0;
     playerGold = data.gold ?? 0;
     playerCash = data.cash ?? 0;
-    unlockedItems = Array.isArray(data.unlocked) ? data.unlocked : ["crew_cut", "basic_female", "cute_bob", "hime_cut", "outfit_gakuran", "outfit_seifuku"];
+    unlockedItems = Array.isArray(data.unlocked) ? data.unlocked : ["twin_blossom", "night_tousle", "hime_blossom", "chestnut_twins", "ribbon_pony", "slick_back", "wild_mane", "blaze_spikes", "silver_sweep", "rose_sweep", "ash_long", "raven_parted", "outfit_gakuran", "outfit_seifuku"];
     unlockedWeapons = Array.isArray(data.unlocked_weapons) ? data.unlocked_weapons : ["bamboo_sword", "basic_staff", "wood_bow"];
-    equipped = { hair: "crew_cut", hair_color: "", clothes: "outfit_gakuran", weapon: "", ...(data.equipped || {}) };
+    equipped = { hair: "twin_blossom", hair_color: "", clothes: "outfit_gakuran", weapon: "", ...(data.equipped || {}) };
     if (!equipped.weapon) equipped.weapon = "bamboo_sword";
     unlockedSkills = Array.isArray(data.unlocked_skills) ? data.unlocked_skills : ["basic"];
     equippedSkills = Array.isArray(data.equipped_skills) && data.equipped_skills.length === 3 ? data.equipped_skills.map((x) => x || null) : ["basic", null, null];
@@ -700,6 +719,7 @@ const uiActions = {
   clickSkillCard,
   previewEyeColor,
   saveEyeColor,
+  saveSkinColor,
   tryClickNpc,
   requestNpcWarp,
   triggerReturnTown,
@@ -899,6 +919,7 @@ function applyMap(msg) {
   if (typeof msg.town_cd === "number") returnTownCd = Math.max(0, msg.town_cd);
   closeModals();
   mouseAttackHeld = false;
+  window.GameDungeon.onMap(mapData);
   GameBattle.clear();
   GameBattle.resetField(mapData.width, mapData.height);
   players.clear();
@@ -943,6 +964,7 @@ async function enterGame() {
     if (ws !== sock) return;
     const msg = typeof e.data === "string" ? JSON.parse(e.data) : GameNet.decode(e.data, GameBattle.getMonsterDefs());
     if (msg.type === "map") applyMap(msg);
+    else if (window.GameDungeon.handle(msg, (o) => sock.send(JSON.stringify(o)), (t) => showModalNotice(t, false))) return;
     else if (msg.type === "error") leaveGame("บัญชีนี้กำลังออนไลน์อยู่แล้ว");
     else if (msg.type === "npc_error") showModalNotice(msg.error || "วาร์ปไม่สำเร็จ", true);
     else if (msg.type === "town_cd") {
