@@ -757,9 +757,6 @@ window.PixelMap = (function () {
     drawCrates(c, 526, 354);
 
     // ประตูดันเจียนหน้าบ้านแดงฝั่งขวาล่าง (ต้องตรงกับ gateX/gateY ใน Server/dungeon.go)
-    ellipse(c, 596, 538, 18, 9, "#2e303a");
-    ellipse(c, 596, 538, 14, 7, "#5b21b6");
-    ellipse(c, 596, 538, 9, 4, "#a78bfa");
     drawSignpost(c, 626, 540);
 
     // น้ำพุ & โคมไฟ

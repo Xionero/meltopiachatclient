@@ -512,6 +512,7 @@ window.GameRenderer = (function () {
   function drawMapBackground(ctx, mapData) {
     if (mapCache && mapCache.baseKey === mapBaseKey(mapData)) {
       ctx.drawImage(mapCache.canvas, 0, 0, mapCache.w, mapCache.h);
+      if (mapData.id === "town") window.GameDungeon?.drawPad(ctx);
       return;
     }
     ctx.fillStyle = "#4f8f45";
