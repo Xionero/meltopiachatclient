@@ -50,28 +50,44 @@ window.GameRenderer = (function () {
     window.ChibiSprite.draw(ctx, dx, dy, dw, dh, { equipped: eq, isMoving, walkFrame, idlePhase, flipLeft, dir });
   }
 
+  // ภาพย่อดวงตา: หน้า + ทรงผมที่ใส่อยู่ ตัดพอดีปลายคาง (ไม่ให้เห็นคอ)
   function drawEyeThumb(ctx, eyeStyle, eq, x, y, size) {
-    if (!window.SpriteBase) return;
-    const eyeColor = eq?.eye_color || "",
+    if (!window.SpriteBase || !window.SpriteHair) return;
+    const Hair = window.SpriteHair;
+    const hairId = Hair.IDS.includes(eq?.hair) ? eq.hair : "",
+      hairColor = eq?.hair_color || "",
+      eyeColor = eq?.eye_color || "",
       skinColor = eq?.skin_color || "#fde4d4";
-    const key = `${eyeStyle}|${eyeColor}|${skinColor}`;
+    const key = `${eyeStyle}|${eyeColor}|${skinColor}|${hairId}|${hairColor}`;
+    // กรอบตัดภาพ (พิกัดสไปรต์): แถว 39 คือปลายคาง ต่ำกว่านั้นเป็นคอ
+    const CROP = 52, LEFT = 5, TOP = -10, CHIN = 39;
     let cv = eyeThumbCache.get(key);
     if (!cv) {
       while (eyeThumbCache.size > 40) eyeThumbCache.delete(eyeThumbCache.keys().next().value);
-      const { SIZE, makeSkinPal, makeEyePal, drawHeadBase, drawEyesAndMouth } = window.SpriteBase;
+      const { makeHairPal, makeSkinPal, makeEyePal, drawHeadBase, drawEyesAndMouth } = window.SpriteBase;
       cv = document.createElement("canvas");
-      cv.width = SIZE;
-      cv.height = SIZE;
+      cv.width = cv.height = CROP;
       const c = cv.getContext("2d"),
         sp = makeSkinPal(skinColor),
-        ep = makeEyePal(eyeColor);
-      drawHeadBase(c, sp);
+        ep = makeEyePal(eyeColor),
+        hp = makeHairPal(hairColor || "#efedf4");
+      c.translate(-LEFT, -TOP);
+      Hair.drawBack(c, hairId, hp, hairColor, sp);
+      drawHeadBase(c, sp, CHIN);
+      c.fillStyle = sp.j; // แถว 38-39 ให้เป็นเนื้อคาง ไม่ใช่เงาคอ
+      c.fillRect(28, 38, 12, 2);
+      c.fillStyle = window.SpriteBase.OUTLINE; // ปิดเส้นใต้คาง
+      c.fillRect(28, 40, 12, 2);
+      Hair.drawFront(c, hairId, hp, hairColor, sp);
       drawEyesAndMouth(c, sp, ep, eyeStyle);
+      Hair.drawStrands(c, hairId, hairColor);
       eyeThumbCache.set(key, cv);
     }
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(cv, 10, 10, 46, 36, Math.round(x), Math.round(y + 4), Math.round(size), Math.round(size * 0.78));
+    rr(ctx, x + 1, y + 1, size - 2, size - 2, 8);
+    ctx.clip();
+    ctx.drawImage(cv, Math.round(x), Math.round(y), size, size);
     ctx.restore();
   }
 

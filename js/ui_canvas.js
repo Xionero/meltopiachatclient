@@ -632,7 +632,7 @@ window.GameUI = (function () {
     };
     let rows;
     if (tab === "eyes") rows = EYE_CATALOG.map((e) => make({ ...e, price: 0 }, true, eyeStyle === e.id, "✓ ใช้อยู่", "ใช้", () => actions.equipItem("eye_style", e.id),
-      (x, y) => window.GameRenderer.drawEyeThumb ? window.GameRenderer.drawEyeThumb(ctx, e.id, st.equipped, x, y, 52) : window.ChibiSprite.drawItemThumb(ctx, "eyes", e.id, st.equipped, x, y, 52), e.desc));
+      (x, y) => window.GameRenderer.drawEyeThumb ? window.GameRenderer.drawEyeThumb(ctx, e.id, st.equipped, x, y, 62) : window.ChibiSprite.drawItemThumb(ctx, "eyes", e.id, st.equipped, x, y, 62), e.desc));
     else if (tab === "skills") rows = (st.skillDefs || []).filter((s) => s.id !== "basic").map((s) => {
       const at = slots.indexOf(s.id), owned = s.price <= 0 || (st.unlockedSkills || []).includes(s.id);
       return make(s, owned, at !== -1, `ถอด (ปุ่ม ${at + 1})`, `ใส่ปุ่ม ${st.targetSkillSlot + 1}`, () => actions.clickSkillCard(s, owned, at !== -1), (x, y) => drawSkillIcon(ctx, st, s, x + 8, y + 8, 36), s.desc);
@@ -654,11 +654,13 @@ window.GameUI = (function () {
       if (y + rowH < top || y > top + viewH) return;
       const hy = Math.max(top, y), hh = Math.min(top + viewH, y + rowH) - hy, hov = hh > 0 && isHover(rx, hy, listW, hh);
       luxCard(ctx, rx, y, listW, rowH, o.r, o.on, o.conf, hov);
-      luxSlot(ctx, rx + 9, y + 9, 52, o.r);
-      ctx.save(); if (!o.owned) ctx.globalAlpha = 0.6; o.icon(rx + 9, y + 9); ctx.restore();
-      const tw = listW - 188;
-      text(o.name, rx + 72, y + 30, 14, "#fff7e6", "left", tw);
-      text(o.sub || `${"★".repeat(o.r.stars)} ${o.r.name}`, rx + 72, y + 50, 11, o.subColor || (o.sub ? "#b8b2d6" : o.r.c), "left", tw, false);
+      // แท็บดวงตาใช้ช่องภาพใหญ่ขึ้น
+      const slot = tab === "eyes" ? 62 : 52, pad = (rowH - slot) / 2, tx = rx + pad + slot + 11;
+      luxSlot(ctx, rx + pad, y + pad, slot, o.r);
+      ctx.save(); if (!o.owned) ctx.globalAlpha = 0.6; o.icon(rx + pad, y + pad); ctx.restore();
+      const tw = listW - 188 - (tx - rx - 72);
+      text(o.name, tx, y + 30, 14, "#fff7e6", "left", tw);
+      text(o.sub || `${"★".repeat(o.r.stars)} ${o.r.name}`, tx, y + 50, 11, o.subColor || (o.sub ? "#b8b2d6" : o.r.c), "left", tw, false);
       const bx = rx + listW - 108, by = y + 20;
       box(bx, by, 98, 30, 15, o.on ? "#0f4d39" : o.conf ? "#e79a1f" : o.owned ? "#3b3270" : "#0a0815", o.on ? "#5fe0b0" : o.owned ? "#7d70c4" : "#f2c35b");
       text(o.btn, bx + 49, by + 20, 11, o.on ? "#b9ffe0" : o.conf ? "#2b1a03" : o.owned ? "#f1eeff" : "#ffd98a", "center", 90);
