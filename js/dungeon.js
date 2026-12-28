@@ -1,9 +1,6 @@
 // หน้าต่างของระบบดันเจียน: ประตู นับถอยหลัง ปุ่มออก การ์ด 3 ใบ (กติกาตัดสินที่เซิร์ฟเวอร์)
 window.GameDungeon = (function () {
-  let send = () => {}, box = null, bar = null, timer = null, hpMult = 1, bossHP = 0, totals = [], info = null, party = null, myCard = null, dismissed = false, inside = false;
-  // สีตามระดับการ์ด: เทา = ธรรมดา, เขียว = ดี, ทอง = แรร์
-  const RARITY = [["ธรรมดา", "#94a3b8", "#334155"], ["ดี", "#4ade80", "#14532d"], ["แรร์", "#fbbf24", "#713f12"]];
-
+  let send = () => {}, box = null, bar = null, timer = null, hpMult = 1, bossHP = 0, shop = null, nextBar = null, info = null, party = null, dismissed = false, inside = false;
   function el(tag, css, text) {
     const e = document.createElement(tag);
     e.style.cssText = css;
@@ -122,7 +119,7 @@ window.GameDungeon = (function () {
 
   const about = () => {
     const note = div("sq-note");
-    note.textContent = "ฆ่าบอสเพื่อผ่านชั้น แล้วเลือกการ์ดพลัง 1 จาก 3 ใบ ยิ่งลงลึกมอนยิ่งแกร่ง (ชั้น 1 ได้ 200 Gold, 300 EXP)";
+    note.textContent = "ฆ่าบอสเพื่อผ่านชั้น เก็บเหรียญซื้อพลังชั่วคราว ยิ่งลงลึกมอนยิ่งแกร่ง (ชั้น 1 ได้ 200 Gold, 300 EXP)";
     return [preview(), note];
   };
 
@@ -172,13 +169,18 @@ window.GameDungeon = (function () {
 
   // แผ่นยืนหน้าประตูบนพื้น (พิกัดต้องตรงกับ gateX/gateY ใน Server/dungeon.go)
   function drawPad(ctx) {
-    const w = 156, h = 108, x = 1788 - w / 2, y = 1615 - h / 2;
+    drawGate(ctx, 1788, "DUNGEON", pad, "255,255,255", "#ffe27a", "#f5c211");
+    drawGate(ctx, 576, "SURVIVAL", svPad, "96,190,255", "#bfe6ff", "#38bdf8");
+  }
+
+  function drawGate(ctx, gx, label, count, rgb, textColor, glow) {
+    const w = 156, h = 108, x = gx - w / 2, y = 1615 - h / 2;
     ctx.save();
-    ctx.fillStyle = "rgba(255,255,255,0.10)";
+    ctx.fillStyle = `rgba(${rgb},0.16)`;
     ctx.fillRect(x, y, w, h);
-    ctx.shadowColor = "#fff";
+    ctx.shadowColor = `rgb(${rgb})`;
     ctx.shadowBlur = 10 + 4 * Math.sin(performance.now() / 500); // แสงหายใจช้าๆ
-    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.strokeStyle = `rgba(${rgb},0.9)`;
     ctx.lineWidth = 3;
     ctx.strokeRect(x, y, w, h);
     ctx.lineWidth = 5;
@@ -198,58 +200,164 @@ window.GameDungeon = (function () {
     ctx.lineWidth = 7;
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#1f2029";
-    ctx.strokeText(`${pad.n}/${pad.size}`, 1788, 1630);
+    ctx.strokeText(`${count.n}/${count.size}`, gx, 1630);
     ctx.fillStyle = "#fff";
-    ctx.fillText(`${pad.n}/${pad.size}`, 1788, 1630);
+    ctx.fillText(`${count.n}/${count.size}`, gx, 1630);
     // ป้ายชื่อลอยขึ้นลงเหนือกรอบ
     const ty = y + 30 + 2 * Math.sin(performance.now() / 400);
     ctx.font = "bold 20px sans-serif";
     ctx.lineWidth = 5;
-    ctx.strokeText("DUNGEON", 1788, ty);
-    ctx.shadowColor = "#f5c211";
+    ctx.strokeText(label, gx, ty);
+    ctx.shadowColor = glow;
     ctx.shadowBlur = 10;
-    ctx.fillStyle = "#ffe27a";
-    ctx.fillText("DUNGEON", 1788, ty);
+    ctx.fillStyle = textColor;
+    ctx.fillText(label, gx, ty);
     ctx.restore();
   }
 
-  function cardFace(card) {
-    const [tier, edge, bg] = RARITY[card.rarity] || RARITY[0];
-    const face = el("button", `width:104px;min-height:146px;padding:8px 6px;border:3px solid ${edge};border-radius:12px;background:${bg};color:#fff;font:14px sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px`);
-    face.append(el("div", `font:bold 12px sans-serif;color:${edge}`, `★ ${tier}`), el("div", "font:bold 15px sans-serif", card.name), el("div", "", card.desc));
-    return face;
+  // ---------- โหมด Survivor ----------
+  let svPick = 0, svSize = 4, svPad = { n: 0, size: 4 }, svBox = null, svDismissed = false, svHud = null, survival = false;
+
+  // ภาพย่อวาดจากผังกำแพงจริงที่เซิร์ฟเวอร์ส่งมา
+  function svThumb(map) {
+    const cv = el("canvas", "display:block;width:100%");
+    cv.width = 200;
+    cv.height = 140;
+    const g = cv.getContext("2d"), col = window.GameMapColors[map.color];
+    g.fillStyle = col.face;
+    g.fillRect(0, 0, 200, 140);
+    g.fillStyle = col.floor[0];
+    g.fillRect(8, 8, 184, 124);
+    g.fillStyle = col.face;
+    for (const [x, y, w, h] of map.walls) g.fillRect(x / 10, y / 10, w / 10, h / 10);
+    return cv;
   }
 
-  function chooseCard(cards, seconds) {
-    const title = seconds ? `เลือกการ์ด 1 ใบ (${seconds} วิ)` : "เลือกการ์ด 1 ใบ";
-    const { head, row } = panel(title, []);
-    cards.forEach((card, i) => {
-      const face = cardFace(card);
-      face.onclick = () => send({ type: "dungeon_pick", pick: i });
-      row.appendChild(face);
+  function svMapList(maps, chosen, onPick) {
+    const grid = el("div", "display:grid;grid-template-columns:1fr 1fr;gap:8px");
+    maps.forEach((map, i) => {
+      const b = sqBtn("", i === chosen ? "on" : "", () => onPick?.(i));
+      b.style.padding = "4px";
+      b.disabled = !onPick;
+      b.append(svThumb(map), el("div", "font-size:13px", map.name));
+      grid.appendChild(b);
     });
-    if (seconds) {
-      clearInterval(timer);
-      timer = setInterval(() => {
-        if (!party || myCard) { clearInterval(timer); return; }
-        const left = party.pick_in || 0;
-        if (head) head.textContent = left > 0 ? `เลือกการ์ด 1 ใบ (${left} วิ)` : "หมดเวลา — สุ่มการ์ดให้…";
-      }, 200);
-    }
+    return grid;
   }
 
-  // หลังเลือกการ์ด: รอเพื่อน / นับถอยหลังไปชั้นถัดไปอัตโนมัติ
-  function result() {
-    if (!myCard || !party) return;
-    const lines = [`ได้พลัง: ${myCard.name} (${myCard.desc})`];
-    if (party.waiting && party.waiting.length) lines.push(`ยังไม่เลือกการ์ด: ${party.waiting.join(", ")}`);
-    if (party.pick_in) lines.push(`เหลือเวลาเลือก ${party.pick_in} วิ (ไม่เลือกจะสุ่มให้)`);
-    if (party.next_in) lines.push(`ไปชั้นถัดไปใน ${party.next_in}…`);
-    const buttons = [["ออกจากดัน", () => send({ type: "dungeon_exit" })]];
-    if (party.lead && ((party.pick_in || 0) > 1 || (party.next_in || 0) > 1)) {
-      buttons.unshift(["เร่งไปชั้นถัดไป", () => send({ type: "dungeon_next" })]);
+  function svGate(msg) {
+    const mine = () => svBox && box === svBox;
+    if (!msg.near) {
+      svDismissed = false;
+      if (mine()) close();
+      return;
     }
-    panel(lines.join("\n"), buttons);
+    if (msg.size) svPad = { n: msg.members.length, size: msg.size };
+    else svPad = { n: 0, size: svSize };
+    if (!msg.in && svDismissed) return;
+    const show = (title, left, right, onClose) => { squad(title, left, right, onClose); svBox = box; };
+    if (!msg.in) {
+      const cancel = () => { svDismissed = true; close(); };
+      const redraw = () => svGate(msg);
+      const right = [];
+      if (msg.size && msg.members.length < msg.size) {
+        right.push(
+          el("div", "", `กลุ่มของ ${msg.members[0]} (${msg.members.length}/${msg.size}) · ${msg.maps[msg.map].name}`),
+          div("sq-row", sqBtn("เข้าร่วมกลุ่มนี้", "ok", () => send({ type: "survival_join" }))),
+        );
+      }
+      right.push(
+        el("div", "", "จำนวนคน"),
+        div("sq-row", ...[1, 2, 3, 4].map((n) => sqBtn(String(n), n === svSize ? "on" : "", () => { svSize = n; redraw(); }))),
+        div("sq-row", sqBtn("ยกเลิก", "", cancel), sqBtn("✓ สร้างกลุ่ม", "ok", () => send({ type: "survival_create", pick: svPick * 10 + svSize }))),
+      );
+      const note = div("sq-note");
+      note.textContent = "มอนบุกเป็นเวฟ แกร่งขึ้นเรื่อยๆ เก็บเหรียญซื้อพลังชั่วคราว มีบอสทุก 5 เวฟ";
+      return show("Survivor — เลือกแผนที่", [svMapList(msg.maps, svPick, (i) => { svPick = i; redraw(); }), note], right, cancel);
+    }
+    const leave = () => { svDismissed = true; send({ type: "survival_leave" }); close(); };
+    const slots = [];
+    for (let i = 0; i < msg.size; i++) {
+      const name = msg.members[i];
+      slots.push(div(name ? "sq-slot" : "sq-slot empty", name ? (i ? name : `👑 ${name}`) : "ว่าง"));
+    }
+    const actions = [sqBtn("ออกจากคิว", "", leave)];
+    if (msg.lead && !msg.countdown && msg.members.length < msg.size) actions.push(sqBtn("เริ่มเลย", "ok", () => send({ type: "survival_begin" })));
+    const status = msg.countdown ? `ลงสนามใน ${msg.countdown}…` : `รอเพื่อน ${msg.members.length}/${msg.size}`;
+    const change = msg.lead ? (i) => send({ type: "survival_map", pick: i }) : null;
+    show(status, [svMapList(msg.maps, msg.map, change)], [...slots, div("sq-row", ...actions)], leave);
+  }
+
+  function svStatus(msg) {
+    if (!svHud) return;
+    svHud.textContent = msg.next_in ? `เวฟ ${msg.wave + 1} เริ่มใน ${msg.next_in}…` : `เวฟ ${msg.wave} · มอนเหลือ ${msg.left}`;
+  }
+
+  // ---------- ร้านซื้อพลังชั่วคราว ----------
+  const block = (e) => ["pointerdown", "mousedown", "touchstart"].forEach((t) => e.addEventListener(t, (ev) => ev.stopPropagation()));
+
+  const dockStyle = document.createElement("style");
+  dockStyle.textContent = `
+  .dock{position:fixed;left:50%;bottom:max(96px,14vh);transform:translateX(-50%);z-index:900;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+  .dock-top{display:flex;gap:6px;align-items:center}
+  .dock-coins{padding:6px 12px;border:2px solid #11131c;background:#232837;font-weight:bold;font-size:14px;white-space:nowrap}
+  .dock .gb{min-width:0;padding:6px 12px;font-size:13px}
+  .dock-grid{--s:clamp(46px,9vmin,66px);display:grid;grid-template-columns:repeat(7,var(--s));gap:5px}
+  .dock.hide .dock-grid{display:none}
+  .tile{position:relative;width:var(--s);height:var(--s);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:3px solid #11131c;background:#4a5270;box-shadow:inset 0 -4px 0 #0004,inset 0 2px 0 #fff3;color:#fff;cursor:pointer;touch-action:manipulation}
+  .tile.can{background:#23855a;border-color:#ffe27a}
+  .tile.poor{opacity:.6}
+  .tile:active{transform:translateY(2px)}
+  .tile i{font-style:normal;font-size:calc(var(--s)*.34);line-height:1.1}
+  .tile span{font-size:max(9px,calc(var(--s)*.17));line-height:1.1;white-space:nowrap;text-shadow:0 1px 0 #000a}
+  .tile b{font-size:max(10px,calc(var(--s)*.18));line-height:1.1;color:#ffe27a;text-shadow:0 1px 0 #000a}
+  .tile em{position:absolute;top:0;right:1px;font:bold 9px sans-serif;text-shadow:0 1px 0 #000}
+  @media (max-width:520px){.dock-grid{grid-template-columns:repeat(4,var(--s))}}
+  @media (pointer:coarse){.dock{bottom:auto;top:max(60px,11vh)}.dock-grid{--s:clamp(44px,11vmin,60px)}}`;
+  document.head.append(dockStyle);
+
+  let dockHidden = false, coinText = null, grid = null;
+
+  // สร้างปุ่มครั้งเดียว แล้วแก้แค่ข้อความ (ถ้าสร้างใหม่ทุกครั้งที่เหรียญเปลี่ยน การกดจะหลุด)
+  function drawShop() {
+    if (!grid || !shop) return;
+    coinText.textContent = `🪙 ${shop.coins}`;
+    if (grid.children.length !== shop.items.length) {
+      grid.replaceChildren(...shop.items.map((it, i) => {
+        const b = el("button", "");
+        b.className = "tile";
+        b.append(el("i", "", it.icon), el("span", "", it.name), el("b", ""), el("em", ""));
+        b.onclick = () => {
+          b.blur(); // กันปุ่มเว้นวรรค (โจมตี) ไปกดซื้อซ้ำ
+          send({ type: "dungeon_buy", pick: i });
+        };
+        return b;
+      }));
+    }
+    shop.items.forEach((it, i) => {
+      const b = grid.children[i], full = it.level >= it.max, can = !full && shop.coins >= it.cost;
+      b.classList.toggle("can", can);
+      b.classList.toggle("poor", !can);
+      b.children[2].textContent = full ? "MAX" : `🪙${it.cost}`;
+      b.children[3].textContent = it.level ? it.level : "";
+      b.title = `${it.name} ${it.bonus}`;
+      b.setAttribute("aria-label", `ซื้อ${it.name} ${it.bonus} ราคา ${it.cost} เหรียญ`);
+    });
+  }
+
+  // แถบนับถอยหลังไปชั้นถัดไป (อยู่ด้านบน ไม่บังร้าน)
+  function nextFloor() {
+    nextBar?.remove();
+    nextBar = null;
+    if (!party?.next_in) return;
+    nextBar = el("div", "position:fixed;left:50%;top:max(12px,2vh);transform:translateX(-50%);z-index:900;display:flex;gap:10px;align-items:center;padding:8px 14px;border:2px solid #ffd978;border-radius:12px;background:#241a42;color:#fff;font:bold 15px sans-serif;white-space:nowrap", `ไปชั้นถัดไปใน ${party.next_in}…`);
+    if (party.lead && party.next_in > 1) {
+      const b = btn("เร่งไปชั้นถัดไป", "min-width:0;padding:6px 10px;font-size:13px");
+      b.onclick = () => send({ type: "dungeon_next" });
+      nextBar.appendChild(b);
+    }
+    block(nextBar);
+    document.getElementById("gameScreen").appendChild(nextBar);
   }
 
   // หน้าต่างเล็กแยกจากกล่องหลัก เปิดดูระหว่างเลือกการ์ดได้โดยการ์ดไม่หาย
@@ -277,25 +385,49 @@ window.GameDungeon = (function () {
   function onMap(mapData) {
     close();
     closeInfo();
-    myCard = null;
+    nextBar?.remove();
+    nextBar = null;
+    if (!mapData.dungeon) shop = null;
     inside = !!mapData.dungeon;
+    survival = !!mapData.dungeon?.survival;
+    svDismissed = false;
+    svHud?.remove();
+    svHud = null;
+    if (survival) {
+      party = null;
+      svHud = el("div", "position:fixed;left:50%;top:max(12px,2vh);transform:translateX(-50%);z-index:900;padding:8px 18px;border:2px solid #7dd3fc;border-radius:12px;background:#0f2540dd;color:#fff;font:bold 16px sans-serif;white-space:nowrap;pointer-events:none", "เตรียมตัว…");
+      document.getElementById("gameScreen").appendChild(svHud);
+    }
     bar?.remove();
     bar = null;
     hpMult = mapData.dungeon?.hp_mult || 1;
     bossHP = mapData.dungeon?.boss_hp || 0;
     if (!mapData.dungeon) {
-      totals = [];
       party = null;
       return;
     }
-    bar = el("div", "position:fixed;left:50%;bottom:max(96px,14vh);transform:translateX(-50%);z-index:900;display:flex;gap:8px;white-space:nowrap");
-    const bonus = btn("พลังที่ได้", "min-width:0;padding:8px 16px;font-size:13px");
-    bonus.onclick = () => popup("พลังรวมในรอบนี้", [...(totals.length ? totals : ["ยังไม่มีการ์ด"]), ...(party?.members.length > 1 ? [`ปาร์ตี้: ${party.members.join(", ")} (หัวหน้า ${party.leader})`] : [])], [["ปิด"]]);
-    const exit = btn("ออกจากดัน", "min-width:0;padding:8px 16px;font-size:13px");
-    exit.onclick = () => popup("ออกตอนนี้ พลังจากการ์ดจะหายหมด", [], [["ออก", () => send({ type: "dungeon_exit" })], ["เล่นต่อ"]]);
-    bar.append(bonus, exit);
-    ["pointerdown", "mousedown", "touchstart"].forEach((t) => bar.addEventListener(t, (e) => e.stopPropagation()));
+    bar = el("div", "");
+    bar.className = "dock";
+    bar.classList.toggle("hide", dockHidden);
+    coinText = el("div", "", "🪙 0");
+    coinText.className = "dock-coins";
+    const fold = btn(dockHidden ? "แสดงร้าน" : "ซ่อนร้าน");
+    fold.onclick = () => {
+      fold.blur();
+      dockHidden = bar.classList.toggle("hide");
+      fold.textContent = dockHidden ? "แสดงร้าน" : "ซ่อนร้าน";
+    };
+    const exit = btn("ออกจากดัน");
+    exit.onclick = () => {
+      exit.blur();
+      popup("ออกตอนนี้ เหรียญและพลังที่ซื้อจะหายหมด", [], [["ออก", () => send({ type: "dungeon_exit" })], ["เล่นต่อ"]]);
+    };
+    grid = div("dock-grid");
+    bar.append(div("dock-top", coinText, fold, exit), grid);
+    block(bar);
+    bar.addEventListener("mousedown", (e) => e.preventDefault());
     document.getElementById("gameScreen").appendChild(bar);
+    drawShop();
   }
 
   // คืน true ถ้าเป็นข้อความของดันเจียน
@@ -303,14 +435,21 @@ window.GameDungeon = (function () {
     send = sender;
     switch (msg.type) {
       case "dungeon_gate": gate(msg); break;
+      case "survival_gate": svGate(msg); break;
+      case "survival_status": svStatus(msg); break;
+      case "survival_wave":
+        hpMult = msg.hp_mult;
+        bossHP = msg.boss_hp;
+        notice(`เวฟ ${msg.wave}!`);
+        break;
+      case "survival_clear": notice(`ผ่านเวฟ ${msg.wave}! ได้ EXP ${msg.exp} Gold ${msg.gold}`); break;
       case "dungeon_party":
         if (party && party.leader !== msg.leader) notice(`${msg.leader} เป็นหัวหน้าดันแล้ว`);
         party = msg;
-        result();
+        nextFloor();
         break;
       case "dungeon_clear": notice(`ผ่านชั้น ${msg.floor}! ได้ EXP ${msg.exp} Gold ${msg.gold}`); break;
-      case "dungeon_cards": chooseCard(msg.cards, msg.seconds || 20); break;
-      case "dungeon_picked": totals = msg.totals; myCard = msg.card; clearInterval(timer); result(); break;
+      case "shop_state": shop = msg; drawShop(); break;
       case "dungeon_notice": notice(msg.text); break;
       default: return false;
     }

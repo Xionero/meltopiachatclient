@@ -758,6 +758,7 @@ window.PixelMap = (function () {
 
     // ประตูดันเจียนหน้าบ้านแดงฝั่งขวาล่าง (ต้องตรงกับ gateX/gateY ใน Server/dungeon.go)
     drawSignpost(c, 626, 540);
+    drawSignpost(c, 162, 540); // ประตู Survivor หน้าบ้านฟ้าฝั่งซ้าย
 
     // น้ำพุ & โคมไฟ
     drawFountain(c, cx, 392);
@@ -1164,14 +1165,21 @@ window.PixelMap = (function () {
     });
   }
 
+  // สีผังใช้ร่วมกับภาพย่อหน้าต่างเลือกแมพ
   // ดันเจียน: วาดจากตาราง collision ที่เซิร์ฟเวอร์สุ่ม (1 ช่อง = 10px โลก)
   let dungeonInfo = null;
   const DUNGEON_COLORS = {
     stone: { floor: ["#8b8f9c", "#7f8390"], line: "#6b6f7c", face: "#4a4d5a", top: "#2e303a", edge: "#a9adba", void: "#17181f" },
     ice: { floor: ["#cfeaf7", "#bfe0f2"], line: "#9cc8e0", face: "#4f86b0", top: "#2f5a80", edge: "#e8f8ff", void: "#132638" },
     lava: { floor: ["#6e4a45", "#63413e"], line: "#4f302f", face: "#8f3b25", top: "#3a1c1b", edge: "#f97316", void: "#1c0c0c" },
+    desert: { floor: ["#d9bd7e", "#ceb070"], line: "#b39459", face: "#8a6a3b", top: "#5c4526", edge: "#f3dca4", void: "#2b1f10" },
+    swamp: { floor: ["#55705a", "#4c6652"], line: "#3d5443", face: "#2c4a52", top: "#1c3138", edge: "#7fb8a8", void: "#0b1a1c" },
+    crimson: { floor: ["#7c5560", "#714c57"], line: "#5a3a45", face: "#8e1f35", top: "#44101d", edge: "#fb7185", void: "#1a060b" },
+    night: { floor: ["#4a5078", "#42476c"], line: "#343859", face: "#232746", top: "#161a30", edge: "#a5b4fc", void: "#0a0b17" },
     forest: { floor: ["#7a9a58", "#6f8f50"], line: "#5d7a43", face: "#3f5a34", top: "#27402a", edge: "#a3c779", void: "#101d14" },
   };
+
+  window.GameMapColors = DUNGEON_COLORS;
 
   function buildDungeon(c, imgData, GW, GH, mapData) {
     const d = imgData.data, grid = mapData.collision, col = DUNGEON_COLORS[mapData.dungeon.color] || DUNGEON_COLORS.stone;
@@ -1200,7 +1208,7 @@ window.PixelMap = (function () {
   }
 
   function addChest() {
-    if (!dungeonInfo) return;
+    if (!dungeonInfo || dungeonInfo.survival) return;
     const x = Math.round(dungeonInfo.chest_x / 3), y = Math.round(dungeonInfo.chest_y / 3);
     const c = propCtx(x - 14, y - 22, x + 14, y + 6, y + 4);
     shadowEllipse(c, x, y + 1, 13, 4);

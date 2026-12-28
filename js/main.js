@@ -384,6 +384,10 @@ function playTrack(track) {
 let activeModal = null;
 function toggleModal(name) {
   if (!inGame) return;
+  if (name === "worldmap" && window.GameDungeon?.inside) {
+    showModalNotice("เปิดแผนที่โลกในดันเจียนไม่ได้", false);
+    return;
+  }
   activeModal = activeModal === name ? null : name;
   confirmBuyId = null;
   if (activeModal) mouseAttackHeld = false;
