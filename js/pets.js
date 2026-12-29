@@ -89,10 +89,10 @@
 
   const css = document.createElement("style");
   css.textContent = `
-  #petBtn{position:fixed;left:10px;top:44%;z-index:50;box-sizing:border-box;width:78px;height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border-radius:14px;border:3px solid #ffd978;background:radial-gradient(circle at 35% 28%,#8d6ad8,#32225c 72%);box-shadow:0 4px 0 #1a1030,0 6px 14px #0007;cursor:pointer;padding:0;display:none}
+  #petBtn{position:fixed;left:10px;top:44%;transform-origin:left top;transform:scale(var(--k,1));z-index:50;box-sizing:border-box;width:78px;height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border-radius:14px;border:3px solid #ffd978;background:radial-gradient(circle at 35% 28%,#8d6ad8,#32225c 72%);box-shadow:0 4px 0 #1a1030,0 6px 14px #0007;cursor:pointer;padding:0;display:none}
   #petBtn img{width:50px;height:50px;flex:none;image-rendering:pixelated;pointer-events:none}
   #petBtn span{display:block;width:100%;box-sizing:border-box;line-height:14px;background:#ffd978;color:#3a2350;font:bold 12px/14px sans-serif;letter-spacing:1px;text-align:center;border-radius:7px}
-  #petBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #1a1030}
+  #petBtn:active{transform:scale(var(--k,1)) translateY(3px);box-shadow:0 1px 0 #1a1030}
   #petPanel{position:fixed;inset:4% 6px;max-width:900px;margin:auto;z-index:1200;display:none;flex-direction:column;background:#241a42;color:#fff;border:3px solid #ffd978;border-radius:18px;box-shadow:0 0 0 3px #3a2350,0 16px 40px #000a;font:14px sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
   #petPanel header{display:flex;gap:12px;align-items:center;padding:12px;background:linear-gradient(#4b3585,#33245f)}
   #petPanel img{image-rendering:pixelated;pointer-events:none}
@@ -137,10 +137,25 @@
     box.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); } moved = false; }, true);
   }
 
+  // วางปุ่มอ้างอิงกรอบเกม (canvas) ไม่ใช่ขอบจอ และย่อตามขนาดกรอบ
+  function place() {
+    const cv = document.getElementById("gameCanvas"), r = cv.getBoundingClientRect();
+    if (!r.width) return;
+    const unit = r.width / (cv.logicalWidth || cv.width); // px ต่อ 1 หน่วยเกม
+    const inset = window.IS_MOBILE_UI ? window.HUD_INSET : 0;
+    openBtn.style.left = r.left + (inset + 16) * unit + "px";
+    openBtn.style.top = r.top + r.height * 0.44 + "px";
+    openBtn.style.setProperty("--k", Math.min(1, Math.max(0.6, r.height / 640)));
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(place)); // รอ canvas ปรับขนาดก่อน
+
   setInterval(() => {
     const on = typeof session !== "undefined" && session && !document.getElementById("gameScreen").classList.contains("hidden");
-    openBtn.style.display = on ? "flex" : "none";
+    const inRun = !!window.GameDungeon?.inside;
+    openBtn.style.display = on && !inRun ? "flex" : "none";
+    if (inRun) panel.style.display = "none";
     if (!on) { panel.style.display = "none"; return; }
+    place();
     const id = LOOK[equipped.pet] ? equipped.pet : "slime_green";
     if (icon.dataset.id !== id) icon.src = sprite((icon.dataset.id = id)).toDataURL();
   }, 500);

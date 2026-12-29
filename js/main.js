@@ -82,7 +82,16 @@ function selectSkillSlot(idx) {
 }
 
 
+// อยู่ในดัน/Survivor เปลี่ยนหรือซื้อของไม่ได้
+function lockedInRun() {
+  if (!window.GameDungeon.inside) return false;
+  confirmBuyId = null;
+  showModalNotice("อยู่ในดัน เปลี่ยนของไม่ได้", true);
+  return true;
+}
+
 async function saveEquippedSkillsToServer(newSlots, okMessage) {
+  if (lockedInRun()) return;
   if (!session) return;
   try {
     const res = await fetch(`${SERVER_URL}/api/equip_skills`, {
@@ -100,6 +109,7 @@ async function saveEquippedSkillsToServer(newSlots, okMessage) {
 }
 
 async function unlockSkillOnServer(sk) {
+  if (lockedInRun()) return;
   if (!session) return;
   const cur = sk.currency === "gold" ? "Gold" : "Cash";
   try {
@@ -168,6 +178,7 @@ async function loadWeaponsCatalog() {
 }
 
 async function equipItem(slot, itemId) {
+  if (lockedInRun()) return;
   if (!session) return;
   confirmBuyId = null;
   try {
@@ -186,12 +197,14 @@ async function equipItem(slot, itemId) {
 }
 
 function previewHairColor(c) {
+  if (lockedInRun()) return;
   c = (c || "").toLowerCase();
   equipped = { ...equipped, hair_color: c };
   const me = players.get(myKey);
   if (me) me.equipped = { ...equipped };
 }
 async function saveHairColor(c) {
+  if (lockedInRun()) return;
   c = (c || "").toLowerCase();
   previewHairColor(c);
   if (!session) return;
@@ -214,6 +227,7 @@ async function saveHairColor(c) {
   }
 }
 async function saveSkinColor(c) {
+  if (lockedInRun()) return;
   c = (c || "").toLowerCase();
   equipped = { ...equipped, skin_color: c };
   const me = players.get(myKey);
@@ -233,12 +247,14 @@ async function saveSkinColor(c) {
   }
 }
 function previewEyeColor(c) {
+  if (lockedInRun()) return;
   c = (c || "").toLowerCase();
   equipped = { ...equipped, eye_color: c };
   const me = players.get(myKey);
   if (me) me.equipped = { ...equipped };
 }
 async function saveEyeColor(c) {
+  if (lockedInRun()) return;
   c = (c || "").toLowerCase();
   previewEyeColor(c);
   if (!session) return;
@@ -262,6 +278,7 @@ async function saveEyeColor(c) {
 }
 
 async function unlockItem(item) {
+  if (lockedInRun()) return;
   if (!session) return;
   const cur = item.currency === "gold" ? "Gold" : "Cash";
   try {
@@ -281,6 +298,7 @@ async function unlockItem(item) {
 }
 
 async function unlockWeapon(wp) {
+  if (lockedInRun()) return;
   if (!session) return;
   const cur = wp.currency === "gold" ? "Gold" : "Cash";
   try {

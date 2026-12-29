@@ -223,9 +223,9 @@ window.GameUI = (function () {
     ctx.fillStyle = "#171030"; rr(ctx, px, py, ps, ps, 14); ctx.fill();
     ctx.save(); rr(ctx, px, py, ps, ps, 14); ctx.clip(); window.ChibiSprite.drawPortrait(ctx, px, py, ps, st.equipped || {}); ctx.restore();
     ctx.strokeStyle = "#ffd978"; rr(ctx, px, py, ps, ps, 14); ctx.stroke();
-    ctx.fillStyle = "#ffd978"; rr(ctx, px + 10, py + ps - 9, ps - 20, 18, 9); ctx.fill();
-    ctx.textAlign = "center"; ctx.font = "bold 11px Segoe UI, sans-serif"; ctx.fillStyle = "#3a2350";
-    ctx.fillText(`LV.${st.session.level}`, px + ps / 2, py + ps + 4);
+    ctx.fillStyle = "#ffd978"; rr(ctx, px + 2, py + ps - 12, ps - 4, 23, 11); ctx.fill();
+    ctx.textAlign = "center"; ctx.font = "bold 16px Segoe UI, sans-serif"; ctx.fillStyle = "#3a2350";
+    ctx.fillText(`LV.${st.session.level}`, px + ps / 2, py + ps + 5, ps - 8);
 
     const tx = px + ps + 11, barW = x + w - 11 - tx;
     const online = st.onlineCount > 1 ? `${st.onlineCount} คน` : "";

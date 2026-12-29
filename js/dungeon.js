@@ -119,7 +119,7 @@ window.GameDungeon = (function () {
 
   const about = () => {
     const note = div("sq-note");
-    note.textContent = "ฆ่าบอสเพื่อผ่านชั้น เก็บเหรียญซื้อพลังชั่วคราว ยิ่งลงลึกมอนยิ่งแกร่ง (ชั้น 1 ได้ 200 Gold, 300 EXP)";
+    note.textContent = "ฆ่าบอสเพื่อผ่านชั้น เก็บเหรียญซื้อพลังชั่วคราว ยิ่งลงลึกมอนยิ่งแกร่ง (ชั้น 1 ได้ 200 Gold, 30 EXP รับครั้งเดียวตอนออก)";
     return [preview(), note];
   };
 
@@ -298,22 +298,30 @@ window.GameDungeon = (function () {
 
   const dockStyle = document.createElement("style");
   dockStyle.textContent = `
-  .dock{position:fixed;left:50%;bottom:max(96px,14vh);transform:translateX(-50%);z-index:900;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+  .dock{position:fixed;left:8px;top:120px;transform-origin:left top;z-index:900;box-sizing:border-box;width:250px;display:flex;flex-direction:column;gap:6px;padding:8px;border:2px solid #ffd978;border-radius:14px;background:#1b1333ee;box-shadow:0 8px 20px #0008;font-family:sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
   .dock-top{display:flex;gap:6px;align-items:center}
-  .dock-coins{padding:6px 12px;border:2px solid #11131c;background:#232837;font-weight:bold;font-size:14px;white-space:nowrap}
-  .dock .gb{min-width:0;padding:6px 12px;font-size:13px}
-  .dock-grid{--s:clamp(46px,9vmin,66px);display:grid;grid-template-columns:repeat(7,var(--s));gap:5px}
+  .dock-coins{flex:1;font-weight:bold;font-size:18px;color:#ffe27a;white-space:nowrap}
+  .dock .gb{min-width:0;padding:6px 8px;font-size:12px;border-radius:10px}
+  .dock-grid{display:flex;flex-direction:column;gap:5px}
   .dock.hide .dock-grid{display:none}
-  .tile{position:relative;width:var(--s);height:var(--s);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:3px solid #11131c;background:#4a5270;box-shadow:inset 0 -4px 0 #0004,inset 0 2px 0 #fff3;color:#fff;cursor:pointer;touch-action:manipulation}
-  .tile.can{background:#23855a;border-color:#ffe27a}
-  .tile.poor{opacity:.6}
+  .tile{display:grid;grid-template-columns:30px 1fr auto;grid-template-areas:"icon name cost" "icon lv cost";align-items:center;column-gap:7px;padding:5px 7px;border:2px solid #11131c;border-radius:10px;background:#363d58;color:#fff;text-align:left;cursor:pointer;touch-action:manipulation}
+  .tile.can{background:#1f6b49;border-color:#ffe27a}
+  .tile.poor .cost{background:#2a2f42;color:#ff9b9b}
   .tile:active{transform:translateY(2px)}
-  .tile i{font-style:normal;font-size:calc(var(--s)*.34);line-height:1.1}
-  .tile span{font-size:max(9px,calc(var(--s)*.17));line-height:1.1;white-space:nowrap;text-shadow:0 1px 0 #000a}
-  .tile b{font-size:max(10px,calc(var(--s)*.18));line-height:1.1;color:#ffe27a;text-shadow:0 1px 0 #000a}
-  .tile em{position:absolute;top:0;right:1px;font:bold 9px sans-serif;text-shadow:0 1px 0 #000}
-  @media (max-width:520px){.dock-grid{grid-template-columns:repeat(4,var(--s))}}
-  @media (pointer:coarse){.dock{bottom:auto;top:max(60px,11vh)}.dock-grid{--s:clamp(44px,11vmin,60px)}}`;
+  .tile i{grid-area:icon;font-style:normal;font-size:23px;text-align:center}
+  .tile .name{grid-area:name;font-size:14px;font-weight:bold;white-space:nowrap}
+  .tile .lv{grid-area:lv;font-size:12px;color:#d8dcf0;white-space:nowrap}
+  .tile .lv b{font-size:14px;color:#7ee8ff}
+  .tile .cost{grid-area:cost;min-width:54px;padding:6px 4px;border-radius:8px;background:#ffd978;color:#3a2350;font:bold 13px sans-serif;text-align:center}
+  .dock.touch{width:286px;padding:6px}
+  .dock.touch .dock-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .dock.touch.hide .dock-grid{display:none}
+  .dock.touch .tile{display:flex;flex-direction:column;gap:1px;padding:3px 1px;text-align:center}
+  .dock.touch .tile i{font-size:17px;line-height:1.1}
+  .dock.touch .tile .name{font-size:10px}
+  .dock.touch .tile .lv{font-size:0}
+  .dock.touch .tile .lv b{font-size:12px}
+  .dock.touch .tile .cost{min-width:0;align-self:stretch;margin:0 2px;padding:1px 0;font-size:11px}`;
   document.head.append(dockStyle);
 
   let dockHidden = false, coinText = null, grid = null;
@@ -326,7 +334,11 @@ window.GameDungeon = (function () {
       grid.replaceChildren(...shop.items.map((it, i) => {
         const b = el("button", "");
         b.className = "tile";
-        b.append(el("i", "", it.icon), el("span", "", it.name), el("b", ""), el("em", ""));
+        const name = el("span", "", it.name), lv = el("span", ""), cost = el("span", "");
+        name.className = "name";
+        lv.className = "lv";
+        cost.className = "cost";
+        b.append(el("i", "", it.icon), name, lv, cost);
         b.onclick = () => {
           b.blur(); // กันปุ่มเว้นวรรค (โจมตี) ไปกดซื้อซ้ำ
           send({ type: "dungeon_buy", pick: i });
@@ -338,12 +350,26 @@ window.GameDungeon = (function () {
       const b = grid.children[i], full = it.level >= it.max, can = !full && shop.coins >= it.cost;
       b.classList.toggle("can", can);
       b.classList.toggle("poor", !can);
-      b.children[2].textContent = full ? "MAX" : `🪙${it.cost}`;
-      b.children[3].textContent = it.level ? it.level : "";
+      b.children[2].replaceChildren(el("b", "", `Lv.${it.level}`), ` / ${it.max} · ${it.bonus}`);
+      b.children[3].textContent = full ? "MAX" : `🪙 ${it.cost}`;
       b.title = `${it.name} ${it.bonus}`;
       b.setAttribute("aria-label", `ซื้อ${it.name} ${it.bonus} ราคา ${it.cost} เหรียญ`);
     });
   }
+
+  // วางร้านชิดซ้ายในกรอบเกม ใต้แถบ HP (บนมือถือต้องไม่ทับจอยสติ๊ก)
+  function placeShop() {
+    const cv = document.getElementById("gameCanvas"), r = cv.getBoundingClientRect();
+    if (!bar || !r.width) return;
+    const touch = !!window.IS_MOBILE_UI, unit = r.width / (cv.logicalWidth || cv.width);
+    const top = (touch ? 146 : 122) * unit; // ขอบล่างของแถบ HP
+    const room = (touch ? r.height * 0.63 : r.height - 8) - top;
+    bar.style.left = r.left + ((touch ? window.HUD_INSET : 0) + 14) * unit + "px";
+    bar.style.top = r.top + top + "px";
+    bar.style.transform = `scale(${Math.min(1.15, room / bar.offsetHeight)})`;
+    bar.style.visibility = activeModal ? "hidden" : ""; // ไม่บังหน้าต่างตัวละคร/ตั้งค่า
+  }
+  setInterval(placeShop, 200);
 
   // แถบนับถอยหลังไปชั้นถัดไป (อยู่ด้านบน ไม่บังร้าน)
   function nextFloor() {
@@ -407,7 +433,7 @@ window.GameDungeon = (function () {
       return;
     }
     bar = el("div", "");
-    bar.className = "dock";
+    bar.className = window.IS_MOBILE_UI ? "dock touch" : "dock";
     bar.classList.toggle("hide", dockHidden);
     coinText = el("div", "", "🪙 0");
     coinText.className = "dock-coins";
@@ -420,7 +446,7 @@ window.GameDungeon = (function () {
     const exit = btn("ออกจากดัน");
     exit.onclick = () => {
       exit.blur();
-      popup("ออกตอนนี้ เหรียญและพลังที่ซื้อจะหายหมด", [], [["ออก", () => send({ type: "dungeon_exit" })], ["เล่นต่อ"]]);
+      popup("ออกตอนนี้จะได้รับ EXP และ Gold ที่สะสมไว้ ส่วนเหรียญและพลังที่ซื้อจะหายหมด", [], [["ออก", () => send({ type: "dungeon_exit" })], ["เล่นต่อ"]]);
     };
     grid = div("dock-grid");
     bar.append(div("dock-top", coinText, fold, exit), grid);
@@ -428,6 +454,16 @@ window.GameDungeon = (function () {
     bar.addEventListener("mousedown", (e) => e.preventDefault());
     document.getElementById("gameScreen").appendChild(bar);
     drawShop();
+    requestAnimationFrame(placeShop); // รอให้กรอบเกมปรับขนาดเสร็จก่อน
+  }
+
+  // ข้อความลอยบนจอ (ไม่หายตอนเปลี่ยนแมพ)
+  const toasts = el("div", "position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:1100;display:flex;flex-direction:column;gap:6px;align-items:center;width:max-content;max-width:92vw;pointer-events:none");
+  function toast(text) {
+    const t = el("div", "padding:8px 16px;border:2px solid #ffd978;border-radius:12px;background:#241a42ee;color:#fff;font:bold 15px sans-serif;text-align:center", text);
+    toasts.appendChild(t);
+    document.getElementById("gameScreen").appendChild(toasts);
+    setTimeout(() => t.remove(), 4000);
   }
 
   // คืน true ถ้าเป็นข้อความของดันเจียน
@@ -440,17 +476,16 @@ window.GameDungeon = (function () {
       case "survival_wave":
         hpMult = msg.hp_mult;
         bossHP = msg.boss_hp;
-        notice(`เวฟ ${msg.wave}!`);
         break;
-      case "survival_clear": notice(`ผ่านเวฟ ${msg.wave}! ได้ EXP ${msg.exp} Gold ${msg.gold}`); break;
       case "dungeon_party":
         if (party && party.leader !== msg.leader) notice(`${msg.leader} เป็นหัวหน้าดันแล้ว`);
         party = msg;
         nextFloor();
         break;
-      case "dungeon_clear": notice(`ผ่านชั้น ${msg.floor}! ได้ EXP ${msg.exp} Gold ${msg.gold}`); break;
+      case "dungeon_clear": toast(`ผ่านชั้น ${msg.floor}! สะสม EXP ${msg.exp} Gold ${msg.gold} (รับตอนออก)`); break;
+      case "run_reward": toast(`ได้รับรางวัล EXP ${msg.exp} Gold ${msg.gold}`); break;
       case "shop_state": shop = msg; drawShop(); break;
-      case "dungeon_notice": notice(msg.text); break;
+      case "dungeon_notice": toast(msg.text); break;
       default: return false;
     }
     return true;
